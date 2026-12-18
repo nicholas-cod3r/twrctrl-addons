@@ -1,0 +1,65 @@
+# Builds the userscript from the separate scripts in src/.
+#
+#   .\build.ps1                 dev build  -> dist/bundle.dev.user.js
+#   .\build.ps1 -Version 3      release    -> dist/bundle.user.js   (the release workflow does this)
+#
+# Nothing in dist/ is committed. A release is made by running the Release workflow from the
+# Actions tab on GitHub: it builds the file with the next version, publishes the release and
+# puts the file on GitHub Pages.
+param(
+    [ValidatePattern('^\d+(\.\d+)*$')]
+    [string]$Version
+)
+$ErrorActionPreference = 'Stop'
+
+$release = [bool]$Version
+$url = 'https://nicholas-cod3r.github.io/twrctrl-addons/bundle.user.js'
+
+if (-not $release) {
+    # Always above the last release and below the next one, so a newer release updates it:
+    # 2.20261218153012 is greater than 2 and smaller than 3.
+    $last = '0'
+    try {
+        $tag = git -C $PSScriptRoot describe --tags --abbrev=0 --match 'v*' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $tag -match '^v(\d+(\.\d+)*)$') { $last = $Matches[1] }
+    } catch {}
+    $Version = $last + '.' + (Get-Date -Format 'yyyyMMddHHmmss')
+}
+
+# common.js has to be the first
+$scripts = 'common.js', 'arrival-color.js', 'runway-select.js', 'show-ack.js', 'show-score.js',
+    'show-speed-cat.js', 'show-wait-timer.js', 'speed-hotkey.js', 'taxi-route.js'
+
+# only a release updates itself, a dev build must not be overwritten by the released one
+$name = if ($release) { 'TWRCTRL addons' } else { 'TWRCTRL addons (dev)' }
+$update = if ($release) { "// @updateURL    $url`n// @downloadURL  $url`n" } else { '' }
+
+$header = @"
+// ==UserScript==
+// @name         $name
+// @namespace    https://github.com/nicholas-cod3r/twrctrl-addons
+// @homepageURL  https://github.com/nicholas-cod3r/twrctrl-addons
+// @version      $Version
+// @description  Small add-ons for twrctrl.com
+// @match        https://twrctrl.com/*
+// @match        https://www.twrctrl.com/*
+// @inject-into  page
+// @run-at       document-idle
+// @grant        none
+$($update)// ==/UserScript==
+"@
+
+$src = Join-Path $PSScriptRoot 'src'
+$parts = foreach ($script in $scripts) {
+    $code = [IO.File]::ReadAllText((Join-Path $src $script)).Trim([char]0xFEFF).Trim()
+    # one failing script must not stop the others
+    "// ===== $script =====`ntry {`n$code`n} catch (e) { console.error('$($script -replace '\.js$'):', e); }"
+}
+
+$out = (((@($header) + $parts) -join "`n`n") -replace "`r`n", "`n") + "`n"
+
+$dist = Join-Path $PSScriptRoot 'dist'
+[void](New-Item -ItemType Directory -Force $dist)
+$file = if ($release) { 'bundle.user.js' } else { 'bundle.dev.user.js' }
+[IO.File]::WriteAllText((Join-Path $dist $file), $out)
+Write-Host "dist/$file $Version"

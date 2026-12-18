@@ -1,0 +1,31 @@
+# twrctrl-addons
+
+Unofficial add-on for [twrctrl.com](https://twrctrl.com/), the air traffic control tower game. The add-on puts more information on the screen and makes a few things quicker to do while you play.
+
+Features:
+
+- **Show arrivals with different color on the map:** arriving aircraft are painted pink.
+- **Taxi route:** the remaining route of the selected aircraft is drawn on the map.
+- **Given command:** the command you have given to the selected aircraft is shown on the map too.
+- **Speed category:** each aircraft strip shows the speed category of the aircraft.
+- **Introduce `CONT` bar:** appears on the strip once you have answered an arrival on the final.
+- **Runway wait timer:** a large, draggable countdown.
+- **Penalties sidebar:** the penalties you have received, in one list. It tells you more than the game does: it also names the flight each problem happened with.
+- **Runway direction selector:** pick any runway setup you want for each airport on the Select Airport screen. The game itself offers a random option only.
+- **Save settings:** the airport and settings you last started with are restored the next time.
+- **Speed hotkey:** `F8` switches between normal and the fastest simulation rate.
+
+## Install
+
+1. Install the [Violentmonkey](https://violentmonkey.github.io/) browser extension.
+   In Chrome, also turn on **Allow User Scripts** in the extension's details.
+2. Click the Violentmonkey icon and open the dashboard.
+3. Click the **+** button, choose **Install from URL**, and paste this address:
+
+   ```
+   https://nicholas-cod3r.github.io/twrctrl-addons/bundle.user.js
+   ```
+
+4. Confirm the installation, then reload the game.
+
+Install it from this URL rather than by loading a downloaded file into Violentmonkey: that way the extension knows where the script comes from and updates it when a new version is published.

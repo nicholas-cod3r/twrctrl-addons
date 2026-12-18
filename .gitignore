@@ -1,0 +1,24 @@
+# everything goes to the repository, except these
+
+# built userscripts (released by the GitHub Action)
+dist/
+
+# system and editor files
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+~$*
+
+# logs, temporary and backup files
+*.log
+*.tmp
+*.bak
+
+# local settings
+.claude/settings.local.json
+CLAUDE.local.md
+.env

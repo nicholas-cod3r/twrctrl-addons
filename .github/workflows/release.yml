@@ -1,0 +1,79 @@
+# Run it by hand from the Actions tab (Run workflow) to make a release. It builds the userscript,
+# creates the tag, publishes the release, and puts the file on GitHub Pages, which is the address
+# Violentmonkey installs and updates from (a release asset has no CORS headers, so Violentmonkey
+# cannot fetch it). The version is the number after the previous release
+# unless you type one in; it has to be higher than the previous release, because that is what
+# makes Violentmonkey download the update.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, like 3 or 1.2 (empty: the previous release + 1)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Choose the version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          prev="$(git tag --list 'v*' | sed 's/^v//' | grep -E '^[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1 || true)"
+          ver="$INPUT_VERSION"
+          if [ -z "$ver" ]; then
+            if [ -z "$prev" ]; then
+              ver=1
+            else
+              # raise the last number: 2 -> 3, 1.4 -> 1.5
+              ver="$(echo "$prev" | awk -F. -v OFS=. '{ $NF = $NF + 1; print }')"
+            fi
+          fi
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "::error::'$ver' is not a version like 3 or 1.2"; exit 1
+          fi
+          if [ -n "$prev" ]; then
+            highest="$(printf '%s\n%s\n' "$prev" "$ver" | sort -V | tail -n 1)"
+            if [ "$highest" != "$ver" ] || [ "$prev" = "$ver" ]; then
+              echo "::error::Version $ver is not higher than the previous release ($prev)"; exit 1
+            fi
+          fi
+          echo "Releasing version $ver (previous: ${prev:-none})"
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -Version $env:VERSION
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" dist/bundle.user.js --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+
+      - name: Upload the file for GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
