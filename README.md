@@ -13,6 +13,7 @@ Features:
 - **Penalties sidebar:** the penalties you have received, in one list. It tells you more than the game does: it also names the flight each problem happened with.
 - **Runway direction selector:** pick any runway setup you want for each airport on the Select Airport screen. The game itself offers a random option only.
 - **Save settings:** the airport and settings you last started with are restored the next time.
+- **Clock seconds:** the clock in the bottom right corner shows the seconds too. They follow the simulation time (rate changes included); they appear after the first minute change.
 - **Speed hotkey:** `F8` switches between normal and the fastest simulation rate.
 
 ## Install
