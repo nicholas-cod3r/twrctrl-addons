@@ -2,10 +2,7 @@
 (() => {
   window.__speedCatStop?.();
 
-  // speed category from the game's own data: engine and cruise speed
-  const category = t => t.engine === 'Turbofan'
-    ? (t.vCrz >= 200 ? '3' : '2')
-    : (t.vCrz >= 250 ? '2' : t.vCrz >= 195 ? '1' : '0');
+  const category = window.twrAddons.speedCategory;
 
   const CAT = new Map();   // ICAO code -> category
   let active = true;

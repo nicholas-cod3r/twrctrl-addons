@@ -52,5 +52,10 @@
     localStorage.removeItem(from);
   };
 
-  window.twrAddons = { isAircraft, flows, readFlows, el, draggable, migrateKey };
+  // speed category from the game's own type data: engine and cruise speed
+  const speedCategory = t => t.engine === 'Turbofan'
+    ? (t.vCrz >= 200 ? '3' : '2')
+    : (t.vCrz >= 250 ? '2' : t.vCrz >= 195 ? '1' : '0');
+
+  window.twrAddons = { isAircraft, flows, readFlows, el, draggable, migrateKey, speedCategory };
 })();

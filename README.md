@@ -10,6 +10,7 @@ Features:
 - **Speed category:** each aircraft strip shows the speed category of the aircraft.
 - **Introduce `CONT` bar:** appears on the strip once you have answered an arrival on the final.
 - **Runway wait timer:** a large, draggable countdown.
+- **Last departure:** a small draggable box shows the last aircraft that started its take-off roll on each runway: callsign, type, speed and wake category, SID and the time since the roll began (the departure separation counts from there). A newer take-off replaces it, it goes away after 5 minutes, or earlier with its X. Drag it anywhere; a double click puts it back to its place.
 - **Penalties sidebar:** the penalties you have received, in one list. It tells you more than the game does: it also names the flight each problem happened with.
 - **Runway direction selector:** pick any runway setup you want for each airport on the Select Airport screen. The game itself offers a random option only.
 - **Save settings:** the airport and settings you last started with are restored the next time.
