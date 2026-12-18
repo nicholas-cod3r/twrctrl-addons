@@ -3,7 +3,7 @@
 (() => {
   window.__lastDepStop?.();
 
-  const { isAircraft, el, draggable, speedCategory } = window.twrAddons;
+  const { isAircraft, el, draggable, speedCategory, inMenu, inDebrief } = window.twrAddons;
 
   const POS = 'twrAddons:last-departure:pos';
   const SHOW_S = 300;           // simulation seconds
@@ -178,10 +178,11 @@
       rowsBox.appendChild(r.row);   // keeps the order, does not rebuild the row
       r.time.textContent = mmss(Math.max(0, t - d.t0));
     }
-    box.style.display = last.size && !document.body.classList.contains('menu-open') ? 'flex' : 'none';
+    box.style.display = last.size && !inMenu() && !inDebrief() ? 'flex' : 'none';
   };
 
   const tick = () => {
+    if (inDebrief()) last.clear();     // the session is over
     if (box.nextSibling) document.body.appendChild(box);
     // __simMon.t moves in steps of about a second, the part not yet added is in acc
     const mon = window.__simMon;

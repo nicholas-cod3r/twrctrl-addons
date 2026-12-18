@@ -2,7 +2,7 @@
 (() => {
   window.__waitTimerStop?.();
 
-  const { draggable, migrateKey } = window.twrAddons;
+  const { draggable, migrateKey, inMenu, inDebrief } = window.twrAddons;
 
   const POS = 'twrAddons:wait-timer:pos';
   migrateKey('wakeBoxPos', POS);   // saved by earlier versions
@@ -15,8 +15,8 @@
   // restore the saved position
   Object.assign(box.style, JSON.parse(localStorage.getItem(POS) || '{}'));
   box.textContent = '-:--';
-  const inMenu = () => document.body.classList.contains('menu-open');
-  box.style.display = inMenu() ? 'none' : '';
+  const hidden = () => inMenu() || inDebrief();
+  box.style.display = hidden() ? 'none' : '';
   document.body.appendChild(box);
 
   // drag with the mouse, anchored to the centre and bottom of the box
@@ -64,7 +64,7 @@
   };
 
   const id = setInterval(() => {
-    box.style.display = inMenu() ? 'none' : '';
+    box.style.display = hidden() ? 'none' : '';
     // runways used only for arrivals are not shown
     const rwys = (timers ? origKeys(timers) : [])
       .filter(k => !modes || origGet.call(modes, k) !== 'ARR');

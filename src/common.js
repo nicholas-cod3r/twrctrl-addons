@@ -57,5 +57,13 @@
     ? (t.vCrz >= 200 ? '3' : '2')
     : (t.vCrz >= 250 ? '2' : t.vCrz >= 195 ? '1' : '0');
 
-  window.twrAddons = { isAircraft, flows, readFlows, el, draggable, migrateKey, speedCategory };
+  // the game's own screens: the start menu, and the debrief at the end of a session. The add-ons that
+  // float over the game are hidden there, and come back when the next session starts.
+  const inMenu = () => document.body.classList.contains('menu-open');
+  const inDebrief = () => {
+    const d = document.getElementById('debrief');
+    return !!d && !d.hidden && getComputedStyle(d).display !== 'none';
+  };
+
+  window.twrAddons = { isAircraft, flows, readFlows, el, draggable, migrateKey, speedCategory, inMenu, inDebrief };
 })();
