@@ -26,9 +26,10 @@ if (-not $release) {
     $Version = $last + '.' + (Get-Date -Format 'yyyyMMddHHmmss')
 }
 
-# common.js has to be the first
-$scripts = 'common.js', 'arrival-color.js', 'runway-select.js', 'show-ack.js', 'show-score.js',
-    'show-speed-cat.js', 'show-wait-timer.js', 'speed-hotkey.js', 'taxi-route.js'
+# Every script in src/ is included, a new add-on needs no change here. The order is alphabetical,
+# except common.js (the shared helpers), which has to be the first.
+$src = Join-Path $PSScriptRoot 'src'
+$scripts = @('common.js') + @(Get-ChildItem $src -Filter '*.js' | Where-Object Name -ne 'common.js' | Sort-Object Name | ForEach-Object Name)
 
 # only a release updates itself, a dev build must not be overwritten by the released one
 $name = if ($release) { 'TWRCTRL addons' } else { 'TWRCTRL addons (dev)' }
@@ -49,7 +50,6 @@ $header = @"
 $($update)// ==/UserScript==
 "@
 
-$src = Join-Path $PSScriptRoot 'src'
 $parts = foreach ($script in $scripts) {
     $code = [IO.File]::ReadAllText((Join-Path $src $script)).Trim([char]0xFEFF).Trim()
     # one failing script must not stop the others
