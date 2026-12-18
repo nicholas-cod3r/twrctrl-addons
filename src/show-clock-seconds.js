@@ -1,5 +1,6 @@
 // Show seconds on the game clock (#wxClock, "HH:MMZ").
-// The game writes only the minute. The simulation time in seconds is window.__simMon.t, it runs with
+// The game writes only the minute. The simulation time in seconds is window.__simMon.t + .acc (t moves in
+// steps of about a second, the part not yet added is in acc), it runs with
 // the simulation (rate changes, pause), so the seconds are: (t - t at the last minute change) mod 60.
 (() => {
   window.__clockSecondsStop?.();
@@ -12,8 +13,9 @@
 
   const tick = () => {
     const clock = document.getElementById('wxClock');
-    const t = window.__simMon?.t;
-    if (!clock || typeof t !== 'number') return;
+    const mon = window.__simMon;
+    if (!clock || typeof mon?.t !== 'number') return;
+    const t = mon.t + (mon.acc || 0);
     const m = /^(\d\d:\d\d)(?::(?:\d\d|--))?Z$/.exec(clock.textContent.trim());
     if (!m) { minute = null; return; }
 
