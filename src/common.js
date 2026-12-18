@@ -52,9 +52,10 @@
     localStorage.removeItem(from);
   };
 
-  // speed category from the game's own type data: engine and cruise speed
+  // speed category from the game's own type data: engine and cruise speed (the same as the game's
+  // departure separation uses; a turbofan without a cruise speed counts as the fastest group there too)
   const speedCategory = t => t.engine === 'Turbofan'
-    ? (t.vCrz >= 200 ? '3' : '2')
+    ? (t.vCrz > 0 && t.vCrz < 200 ? '2' : '3')
     : (t.vCrz >= 250 ? '2' : t.vCrz >= 195 ? '1' : '0');
 
   // the game's own screens: the start menu, and the debrief at the end of a session. The add-ons that

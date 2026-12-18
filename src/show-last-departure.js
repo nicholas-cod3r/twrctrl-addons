@@ -1,5 +1,6 @@
 // Show the last departure of each runway: callsign, type, speed and wake category, SID and the
 // time since the take-off roll began. A new take-off replaces it, it goes away after 5 minutes or with its X.
+// Also puts the wait until the next possible take-off on the strip of each taxiing departure.
 (() => {
   window.__lastDepStop?.();
 
@@ -7,6 +8,7 @@
 
   const POS = 'twrAddons:last-departure:pos';
   const SHOW_S = 300;           // simulation seconds
+  const GROUP_S = 15;           // the timers this close to the shortest one of a runway are shown as the fastest group
 
   // the rows use the strip's own parts (.cs .ty .wk .rp), so they look like on the strip
   const css = el('style', '', '.twr-ld .strip{cursor:inherit;font-size:clamp(var(--tmin),calc(10px*var(--ts) + var(--ta)),var(--tmax))}' +
@@ -19,7 +21,15 @@
     '.twr-ld .ty[data-spd]::after{content:attr(data-spd);display:inline-block;margin-left:4px;padding:0 4px;' +
     'border-radius:3px;background:#ffd400;color:#000;font-weight:bold}' +
     '.twr-ld .twr-t{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}' +
-    '.twr-ld .twr-x{cursor:pointer;padding:0 .3em;opacity:.7}.twr-ld .twr-x:hover{opacity:1;color:#ff6a6a}');
+    '.twr-ld .twr-x{cursor:pointer;padding:0 .3em;opacity:.7}.twr-ld .twr-x:hover{opacity:1;color:#ff6a6a}' +
+    // the wait of a departing aircraft on its own strip
+    // (inside the status line, on the right: a third line would make the strip taller)
+    '.strip .twr-wait{margin-left:auto;flex-shrink:0;align-self:center;display:flex;align-items:center;justify-content:center;' +
+    'height:17px;box-sizing:border-box;padding:0 7px;border-radius:9px;' +
+    'background:rgba(255,92,92,.2);color:#ff6a6a;font-weight:bold;line-height:1;white-space:nowrap;' +
+    'font-variant-numeric:tabular-nums}' +
+    '.strip .twr-wait.go{width:17px;height:17px;min-width:0;padding:0;border-radius:50%;box-sizing:border-box;background:#2ecc71}' +
+    '.strip .twr-wait.best{background:rgba(255,179,71,.18);color:#ffb347}');
   document.head.appendChild(css);
 
   const DEFAULT_POS = { left: '50%', bottom: '70px' };
@@ -112,13 +122,117 @@
     }, 2000);
   };
 
+  // ---- departure separation: how long the next aircraft has to wait ----
+  // A port of the game's own rule (the one that gives the penalty). Counted from the brake release of the
+  // previous departure on the runway pair: 2 min; +1 min for each speed group the follower is faster
+  // (or 1 min if it is 2+ groups slower); 1 min if the two SIDs part by 45 degrees or more; and the
+  // wake time (Super 3 min, Heavy ahead of Medium/Light 2 min, Medium ahead of Light 2 min) if it is longer.
+  const opposite = r => {
+    const m = /^(\d\d)([LRC]?)$/.exec(r);
+    if (!m) return r;
+    return String((+m[1] + 18) % 36 || 36).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C', '': '' })[m[2]];
+  };
+  const pairKey = r => [r, opposite(r)].sort().join('|');
+
+  // the SIDs come from the airport's navigation file, the same one the game reads
+  let anav = null, anavIcao = null;
+  const loadAnav = async () => {
+    const icao = document.title.match(/^[A-Z]{4}\b/)?.[0];   // not the "TWRC" of the menu title
+    if (!icao || icao === anavIcao) return;
+    anavIcao = icao;
+    anav = null;
+    try {
+      const airport = (await window.listAirports()).find(a => String(a.icao).toUpperCase() === icao);
+      for (const file of [icao.toLowerCase() + '.anav', icao + '.anav']) {
+        const res = await window.airportFetch(airport.dir, file);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data?.format === 'anav' && anavIcao === icao) anav = makeNav(data);
+        break;
+      }
+    } catch (e) {
+      console.warn('show-last-departure: the SID data could not be loaded, the wait ignores diverging SIDs', e);
+    }
+  };
+
+  // the direction of a SID: where it leaves the runway (first) and where it goes after that (second)
+  const makeNav = data => {
+    const rwys = data.runways || {}, wps = data.waypoints || {}, sids = data.sids || {};
+    const origin = Object.values(rwys).find(r => r?.thr)?.thr;
+    if (!origin) return null;
+    const kLat = 111320, kLon = 111320 * Math.cos(origin.lat * Math.PI / 180);
+    const xy = p => [(p.lon - origin.lon) * kLon, -(p.lat - origin.lat) * kLat];
+    const start = rwy => rwys[rwy]?.thr ? xy(rwys[rwy].thr) : null;
+    const fix = f => wps[f] ? xy(wps[f]) : null;
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const magVar = isFinite(+data.rules?.magVarW) ? +data.rules.magVarW : 12;
+    const course = c => { const r = (c - magVar) * Math.PI / 180; return Math.atan2(-Math.cos(r), Math.sin(r)); };
+    const towards = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+
+    const first = (id, rwy) => {
+      const legs = sids[id]?.legs || [];
+      if (legs[0]?.type === 'CA' && isFinite(+legs[0].course)) return course(+legs[0].course);
+      const a = start(rwy), leg = legs.find(l => l.fix && fix(l.fix));
+      return a && leg ? towards(a, fix(leg.fix)) : null;
+    };
+    const second = (id, rwy) => {
+      const legs = sids[id]?.legs || [], r = start(rwy);
+      if (legs.length < 2 || !r) return null;
+      let a = r;
+      if (legs[0].type === 'CA') {
+        const d = first(id, rwy);
+        if (d == null) return null;
+        a = [r[0] + Math.cos(d) * 3704, r[1] + Math.sin(d) * 3704];   // 2 NM along the first leg
+      } else if (legs[0].fix && fix(legs[0].fix)) {
+        a = fix(legs[0].fix);
+      }
+      let i = 1;
+      while (i < legs.length - 1 && legs[i].type === 'CA' && isFinite(+legs[i].course) && isFinite(+legs[0].course) &&
+        Math.abs(wrap((+legs[i].course - +legs[0].course) * Math.PI / 180)) <= 10 * Math.PI / 180) i++;
+      const leg = legs[i];
+      if (leg.fix && fix(leg.fix)) return towards(a, fix(leg.fix));
+      return isFinite(+leg.course) ? course(+leg.course) : null;
+    };
+
+    const cache = new Map();
+    const angles = (id, rwy) => {
+      if (!id) return null;
+      const key = id + '|' + rwy;
+      if (!cache.has(key)) cache.set(key, { f: first(id, rwy), s: second(id, rwy) });
+      return cache.get(key);
+    };
+    // do the two SIDs part by 45 degrees or more?
+    return {
+      diverge: (p, n) => {
+        const a = angles(p.sid, p.rwy), b = angles(n.sid, n.rwy);
+        if (a?.f == null || b?.f == null) return false;
+        const limit = Math.PI / 4;
+        const e = Math.abs(wrap(a.f - b.f));
+        return e >= limit || (e < limit && Math.abs(wrap((a.s ?? a.f) - (b.s ?? b.f))) >= limit);
+      }
+    };
+  };
+
+  // seconds the follower has to wait after the previous departure's brake release
+  const needS = (p, n) => {
+    const tp = TYPES.get(p.type), tn = TYPES.get(n.type);
+    const wp = String(tp?.wake || 'M').toUpperCase(), wn = String(tn?.wake || 'M').toUpperCase();
+    const faster = (+tn?.spd || 0) - (+tp?.spd || 0);
+    let s = anav?.diverge(p, n) ? 60 : faster > 0 ? 120 + 60 * faster : faster <= -2 ? 60 : 120;
+    const wake = wp === 'J' && wn !== 'J' ? 180 : wp === 'H' && (wn === 'M' || wn === 'L') ? 120 : wp === 'M' && wn === 'L' ? 120 : 0;
+    if (wake > 0 && wake >= s) s = wake;
+    return s;
+  };
+
   // ---- take-offs ----
   const known = new WeakMap();  // aircraft -> { rolling, rwy, sid }
   const last = new Map();       // runway -> { cs, type, spd, wake, sid, t0 }
   const rows = new Map();       // runway -> { row, time }
+  const rolls = new Map();      // runway pair -> { cs, type, sid, rwy, t0 }; stays when the box is closed
   let lastT = 0;
 
   const takeoff = (a, rwy, sid, t) => {
+    rolls.set(pairKey(rwy), { cs: a.cs, type: a.type, sid, rwy, t0: t });
     const type = TYPES.get(a.type);
     last.set(rwy, {
       cs: a.cs, type: type?.icao ?? a.type, spd: type?.spd ?? '?', wake: type?.wake ?? '?', sid: sid ?? '-', t0: t
@@ -181,8 +295,80 @@
     box.style.display = last.size && !inMenu() && !inDebrief() ? 'flex' : 'none';
   };
 
+  // The strips of the departures that are taxiing or waiting: how long until they could take off if they
+  // were the next one (a green mark when they can go now). The game rebuilds its strips all the time, so the
+  // marks are put back as soon as the page changes (before it is painted again), or they would blink.
+  const waits = new Map();      // callsign -> { text, title, go }
+  const showWaits = () => {
+    for (const s of document.querySelectorAll('.strip[data-cs]')) {
+      const w = waits.get(s.dataset.cs);
+      let span = s.querySelector('.twr-wait');
+      if (!w) { span?.remove(); continue; }
+      if (!span) {
+        span = el('span', '');
+        span.className = 'twr-wait';
+        (s.querySelector('.st') || s.querySelector('.strip-body'))?.appendChild(span);
+      }
+      if (span.textContent !== w.text) span.textContent = w.text;
+      if (span.title !== w.title) span.title = w.title;
+      if (span.classList.contains('go') !== w.go) span.classList.toggle('go', w.go);
+      if (span.classList.contains('best') !== w.best) span.classList.toggle('best', w.best);
+    }
+  };
+  const watcher = new MutationObserver(showWaits);
+  watcher.observe(document.body, { childList: true, subtree: true });
+
+  const markWaits = (list, t) => {
+    waits.clear();
+    // The aircraft cleared for take-off that have not started the roll yet: when they do, they are the new
+    // last departure, so the others cannot be green meanwhile. Their roll has not begun, so the whole
+    // interval is still ahead of the others (it starts to run down when the roll begins).
+    const pending = new Map();      // runway pair -> aircraft
+    for (const a of list) {
+      if (!a || typeof a !== 'object' || !a.depRwy || a.takeoff?.rolling || a.airborne || a.gone) continue;
+      // cleared, in the game's own terms: the take-off object exists, or it is cleared while still taxiing / lining up
+      if (!(a.takeoff || a.lineup?.thenTakeoff || a.pendingRwyOp?.op === 'takeoff' || a.toClearEnd != null)) continue;
+      const key = pairKey(String(a.depRwy));
+      if (!pending.has(key)) pending.set(key, []);
+      pending.get(key).push(a);
+    }
+    for (const s of document.querySelectorAll('.strip[data-cs]')) {
+      const a = list[+s.dataset.i];
+      // only for the ones taxiing or holding (stripTaxi: the game's own flag for the strips of the TAXI column):
+      // not at the gate, not while ready to taxi, starting up or pushing back, and not the cleared ones (CLRD)
+      const waiting = a && String(a.cs).toUpperCase() === s.dataset.cs && a.depRwy && !a.airborne && !a.takeoff?.rolling &&
+        a.stripTaxi && !s.classList.contains('clr');
+      if (!waiting) continue;
+      const rwy = String(a.depRwy), key = pairKey(rwy);
+      const me = { type: a.type, sid: a.sid?.id, rwy };
+      const prev = rolls.get(key);
+      let rem = 0, title = 'Can take off now';
+      if (prev) {
+        const need = needS(prev, me);
+        rem = prev.t0 + need - t;
+        if (rem > 0) title = need + ' s after ' + prev.cs + ' took off';
+      }
+      for (const c of pending.get(key) || []) {
+        if (c === a) continue;
+        const need = needS({ type: c.type, sid: c.sid?.id, rwy: String(c.depRwy) }, me);
+        if (need > rem) { rem = need; title = need + ' s after ' + c.cs + ' starts its take-off roll'; }
+      }
+      waits.set(s.dataset.cs, {
+        text: rem > 0 ? mmss(Math.ceil(rem)) : '',
+        title,
+        go: rem <= 0, best: false, rem, pair: key
+      });
+    }
+    // the fastest group of each runway: the timers within GROUP_S of the shortest one get a stronger look
+    const shortest = new Map();
+    for (const w of waits.values()) if (!w.go) shortest.set(w.pair, Math.min(shortest.get(w.pair) ?? Infinity, w.rem));
+    for (const w of waits.values()) w.best = !w.go && w.rem <= shortest.get(w.pair) + GROUP_S;
+    showWaits();
+  };
+
   const tick = () => {
-    if (inDebrief()) last.clear();     // the session is over
+    if (inDebrief()) { last.clear(); rolls.clear(); }     // the session is over
+    loadAnav();
     if (box.nextSibling) document.body.appendChild(box);
     // __simMon.t moves in steps of about a second, the part not yet added is in acc
     const mon = window.__simMon;
@@ -190,11 +376,12 @@
     const t = mon.t + (mon.acc || 0);
     if (t < lastT - 1) {            // a new game
       last.clear();
+      rolls.clear();
       listRef = null;
     }
     lastT = t;
     const list = listRef?.deref();
-    if (list) scan(list, t);
+    if (list) { scan(list, t); markWaits(list, t); }
     else search();
     render(t);
   };
@@ -202,9 +389,11 @@
 
   window.__lastDepStop = () => {
     clearInterval(timer);
+    watcher.disconnect();
     clearTimeout(libTimer);
     unwatch();
     box.remove();
     css.remove();
+    for (const w of document.querySelectorAll('.twr-wait')) w.remove();
   };
 })();
