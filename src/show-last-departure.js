@@ -1,7 +1,11 @@
 // Show the last departure of each runway: callsign, type, speed and wake category, SID and the
 // time since the take-off roll began. A new take-off replaces it, it goes away after 5 minutes or with its X.
 // Also puts the wait until the next possible take-off on the strip of each taxiing departure.
-window.twrAddons.register('last-departure', 'Last departure and departure wait', () => {
+// The two are separate add-ons (the Addons window switches them on and off one by one), but they share
+// everything else: the game's aircraft list, the aircraft types, the take-off detection. That part runs
+// while at least one of them is on.
+const startCore = () => {
+  const on = { box: false, wait: false };
   const { isAircraft, el, draggable, speedCategory, inMenu, inDebrief } = window.twrAddons;
 
   const POS = 'twrAddons:last-departure:pos';
@@ -290,7 +294,7 @@ window.twrAddons.register('last-departure', 'Last departure and departure wait',
       rowsBox.appendChild(r.row);   // keeps the order, does not rebuild the row
       r.time.textContent = mmss(Math.max(0, t - d.t0));
     }
-    box.style.display = last.size && !inMenu() && !inDebrief() ? 'flex' : 'none';
+    box.style.display = on.box && last.size && !inMenu() && !inDebrief() ? 'flex' : 'none';
   };
 
   // The strips of the departures that are taxiing or waiting: how long until they could take off if they
@@ -366,7 +370,7 @@ window.twrAddons.register('last-departure', 'Last departure and departure wait',
 
   const tick = () => {
     if (inDebrief()) { last.clear(); rolls.clear(); }     // the session is over
-    loadAnav();
+    if (on.wait) loadAnav();
     if (box.nextSibling) document.body.appendChild(box);
     // __simMon.t moves in steps of about a second, the part not yet added is in acc
     const mon = window.__simMon;
@@ -379,13 +383,20 @@ window.twrAddons.register('last-departure', 'Last departure and departure wait',
     }
     lastT = t;
     const list = listRef?.deref();
-    if (list) { scan(list, t); markWaits(list, t); }
+    if (list) { scan(list, t); if (on.wait) markWaits(list, t); }
     else search();
     render(t);
   };
   const timer = setInterval(tick, 200);
 
-  return () => {
+  // switches one of the two parts on or off
+  const set = (part, value) => {
+    on[part] = value;
+    if (!on.wait) { waits.clear(); showWaits(); }       // the marks on the strips go away at once
+    render(lastT);
+  };
+
+  const stop = () => {
     clearInterval(timer);
     watcher.disconnect();
     clearTimeout(libTimer);
@@ -394,4 +405,20 @@ window.twrAddons.register('last-departure', 'Last departure and departure wait',
     css.remove();
     for (const w of document.querySelectorAll('.twr-wait')) w.remove();
   };
-});
+
+  return { set, stop };
+};
+
+let core = null;      // runs while at least one of the two add-ons is on
+let users = 0;
+const use = part => {
+  if (!core) core = startCore();
+  core.set(part, true);
+  users++;
+  return () => {
+    core.set(part, false);
+    if (--users === 0) { core.stop(); core = null; }
+  };
+};
+window.twrAddons.register('last-departure', 'Last departure', () => use('box'));
+window.twrAddons.register('strip-wait', 'Departure wait on the strip', () => use('wait'));
