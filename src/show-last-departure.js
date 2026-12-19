@@ -90,7 +90,7 @@ const startCore = () => {
   let listRef = null;
   let searching = false;
   const cands = new Set();      // weak references
-  const seen = new WeakSet();
+  let seen = new WeakSet();     // renewed at each search, or a list missed once would never be collected again
   const proto = Array.prototype;
   const iterator = proto[Symbol.iterator];
   function watched() {
@@ -108,6 +108,7 @@ const startCore = () => {
     searching = true;
     listRef = null;
     cands.clear();
+    seen = new WeakSet();
     proto[Symbol.iterator] = watched;
     setTimeout(() => {
       unwatch();
@@ -382,7 +383,15 @@ const startCore = () => {
       listRef = null;
     }
     lastT = t;
-    const list = listRef?.deref();
+    let list = listRef?.deref();
+    if (list) {
+      // the game may have replaced its list: if no strip matches it any more, it is not the game's list, look again
+      const strips = document.querySelectorAll('.strip[data-cs]');
+      if (strips.length && ![...strips].some(s => String(list[+s.dataset.i]?.cs).toUpperCase() === s.dataset.cs)) {
+        listRef = null;
+        list = null;
+      }
+    }
     if (list) { scan(list, t); if (on.wait) markWaits(list, t); }
     else search();
     render(t);
