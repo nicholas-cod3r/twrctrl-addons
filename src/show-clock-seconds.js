@@ -2,9 +2,7 @@
 // The game writes only the minute. The simulation time in seconds is window.__simMon.t + .acc (t moves in
 // steps of about a second, the part not yet added is in acc), it runs with
 // the simulation (rate changes, pause), so the seconds are: (t - t at the last minute change) mod 60.
-(() => {
-  window.__clockSecondsStop?.();
-
+window.twrAddons.register('clock-seconds', 'Clock seconds', () => {
   let minute = null;   // "HH:MM" last seen
   let offset = null;   // t mod 60 at the minute change
 
@@ -51,11 +49,11 @@
   const clock = document.getElementById('wxClock');
   if (clock) observer.observe(clock, { childList: true, characterData: true, subtree: true });
 
-  window.__clockSecondsStop = () => {
+  return () => {
     clearInterval(id);
     observer.disconnect();
     style.remove();
     const clock = document.getElementById('wxClock');
     if (clock && minute) clock.textContent = minute + 'Z';
   };
-})();
+});

@@ -1,7 +1,5 @@
 // Show aircraft speed category in strip
-(() => {
-  window.__speedCatStop?.();
-
+window.twrAddons.register('speed-cat', 'Speed category', () => {
   const category = window.twrAddons.speedCategory;
 
   const CAT = new Map();   // ICAO code -> category
@@ -46,11 +44,11 @@
   };
   start();
 
-  window.__speedCatStop = () => {
+  return () => {
     active = false;
     clearTimeout(timer);
     watcher.disconnect();
     css.remove();
     for (const ty of document.querySelectorAll('.ty[data-spd]')) delete ty.dataset.spd;
   };
-})();
+});

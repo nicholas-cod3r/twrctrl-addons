@@ -1,7 +1,5 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
-(() => {
-  window.__taxiRouteStop?.();
-
+window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   const { isAircraft } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
@@ -278,7 +276,7 @@
     pen.fill();
   }
 
-  window.__taxiRouteStop = () => {
+  return () => {
     active = false;
     clearInterval(timer);
     viewWatcher.disconnect();
@@ -288,4 +286,4 @@
     delete ctx.fillRect;
     overlay.remove();
   };
-})();
+});

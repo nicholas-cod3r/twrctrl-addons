@@ -1,7 +1,5 @@
 // Show a CONT bar in the strip once the arrival on the final has been taken over
-(() => {
-  window.__showAckStop?.();
-
+window.twrAddons.register('cont-bar', 'CONT bar', () => {
   const { isAircraft } = window.twrAddons;
 
   // looks and moves like the game's own CLRD bar, in grey instead of green
@@ -83,11 +81,11 @@
   };
   const timer = setInterval(mark, 200);
 
-  window.__showAckStop = () => {
+  return () => {
     clearInterval(timer);
     unwatch();
     lists.clear();
     css.remove();
     document.querySelectorAll('.strip[data-cont]').forEach(unmark);
   };
-})();
+});

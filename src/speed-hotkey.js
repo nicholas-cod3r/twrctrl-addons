@@ -1,7 +1,5 @@
 // Hotkey toggle, to speed/slow the game
-(() => {
-  window.__speedHotkeyStop?.();
-
+window.twrAddons.register('speed-hotkey', 'Speed hotkey (F8)', () => {
   const onKey = e => {
     if (e.code !== 'F8' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
@@ -15,5 +13,5 @@
   };
   window.addEventListener('keydown', onKey, true);
 
-  window.__speedHotkeyStop = () => window.removeEventListener('keydown', onKey, true);
-})();
+  return () => window.removeEventListener('keydown', onKey, true);
+});

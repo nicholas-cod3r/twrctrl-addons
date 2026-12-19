@@ -1,7 +1,5 @@
 // Paint arriving aircraft pink on the radar
-(() => {
-  window.__arrivalColorStop?.();
-
+window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
   const { isAircraft, flows, readFlows } = window.twrAddons;
 
   const COLOR = '#ff6ad5';      // arrival
@@ -125,7 +123,7 @@
   refresh();
   const timer = setInterval(refresh, 500);
 
-  window.__arrivalColorStop = () => {
+  return () => {
     active = false;
     clearInterval(timer);
     if (Array.prototype.push === patchedPush) Array.prototype.push = originalPush;
@@ -135,4 +133,4 @@
     delete ctx.fillStyle;
     delete ctx.fillText;
   };
-})();
+});

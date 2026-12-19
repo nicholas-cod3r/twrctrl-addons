@@ -1,7 +1,5 @@
 // Runway direction selector on the Select Airport screen, per airport
-(() => {
-  window.__runwaySelectStop?.();
-
+window.twrAddons.register('runway-select', 'Runway direction selector', () => {
   const { el, migrateKey } = window.twrAddons;
 
   const KEY = 'twrAddons:runway-select:dir:';          // + ICAO
@@ -249,7 +247,7 @@
   };
   const restoreTimer = last ? setInterval(restore, 300) : null;
 
-  window.__runwaySelectStop = () => {
+  return () => {
     clearInterval(restoreTimer);
     startButtons.forEach(b => b.removeEventListener('click', save, true));
     active = false;
@@ -257,4 +255,4 @@
     if (window.airportFetch === patchedFetch) window.airportFetch = origFetch;
     box.remove();
   };
-})();
+});

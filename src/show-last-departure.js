@@ -1,9 +1,7 @@
 // Show the last departure of each runway: callsign, type, speed and wake category, SID and the
 // time since the take-off roll began. A new take-off replaces it, it goes away after 5 minutes or with its X.
 // Also puts the wait until the next possible take-off on the strip of each taxiing departure.
-(() => {
-  window.__lastDepStop?.();
-
+window.twrAddons.register('last-departure', 'Last departure and departure wait', () => {
   const { isAircraft, el, draggable, speedCategory, inMenu, inDebrief } = window.twrAddons;
 
   const POS = 'twrAddons:last-departure:pos';
@@ -387,7 +385,7 @@
   };
   const timer = setInterval(tick, 200);
 
-  window.__lastDepStop = () => {
+  return () => {
     clearInterval(timer);
     watcher.disconnect();
     clearTimeout(libTimer);
@@ -396,4 +394,4 @@
     css.remove();
     for (const w of document.querySelectorAll('.twr-wait')) w.remove();
   };
-})();
+});

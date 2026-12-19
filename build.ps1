@@ -52,8 +52,12 @@ $($update)// ==/UserScript==
 
 $parts = foreach ($script in $scripts) {
     $code = [IO.File]::ReadAllText((Join-Path $src $script)).Trim([char]0xFEFF).Trim()
-    # one failing script must not stop the others
-    "// ===== $script =====`ntry {`n$code`n} catch (e) { console.error('$($script -replace '\.js$'):', e); }"
+    # the Options window shows the version of the bundle (common.js has the token)
+    $code = $code.Replace('__VERSION__', $Version).Replace('__BUILD__', $(if ($release) { 'release' } else { 'dev' }))
+    # one failing script must not stop the others; when common.js gives way to another running copy of the
+    # add-ons (a dev build), the rest of the bundle does not run either
+    $guard = if ($script -eq 'common.js') { '' } else { 'if (!window.__twrAddonsYield) ' }
+    "// ===== $script =====`n${guard}try {`n$code`n} catch (e) { console.error('$($script -replace '\.js$'):', e); }"
 }
 
 $out = (((@($header) + $parts) -join "`n`n") -replace "`r`n", "`n") + "`n"

@@ -1,7 +1,5 @@
 // Penalties sidebar
-(() => {
-  window.__scoreStop?.();
-
+window.twrAddons.register('penalties', 'Penalties sidebar', () => {
   const { el, draggable, flows, readFlows } = window.twrAddons;
 
   const VISIBLE = 5;   // how many rows are visible, the rest can be scrolled
@@ -237,7 +235,7 @@
   if (document.body) mount();
   else document.addEventListener('DOMContentLoaded', mount, { once: true });
 
-  window.__scoreStop = () => {
+  return () => {
     active = false;
     sizes?.disconnect();
     window.removeEventListener('pointerdown', closeOutside, true);
@@ -245,4 +243,4 @@
     clearInterval(timer);
     box.remove();
   };
-})();
+});
