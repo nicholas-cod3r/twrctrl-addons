@@ -32,7 +32,7 @@
     '.strip .twr-wait.best{background:rgba(255,179,71,.18);color:#ffb347}');
   document.head.appendChild(css);
 
-  const DEFAULT_POS = { left: '50%', bottom: '70px' };
+  const DEFAULT_POS = { left: '50%', bottom: '10px' };
   // one panel: the rows below each other, one X for all of them
   const box = el('div', 'position:fixed;transform:translateX(-50%);z-index:2147483647;' +
     'padding:3px 8px;background:rgba(0,0,0,.45);color:var(--text);border-radius:4px;white-space:nowrap;' +
