@@ -1,6 +1,6 @@
 // Show aircraft speed category in strip
 window.twrAddons.register('speed-cat', 'Speed category', () => {
-  const { speedCategory, addStyle } = window.twrAddons;
+  const { speedCategory, addStyle, guard } = window.twrAddons;
 
   const RETRY_LOADING_MS = 500;
   const RETRY_EMPTY_LIST_MS = 5000;
@@ -28,7 +28,7 @@ window.twrAddons.register('speed-cat', 'Speed category', () => {
       if (typeCell.dataset.spd !== category) typeCell.dataset.spd = category;
     }
   };
-  const watcher = new MutationObserver(mark);
+  const watcher = new MutationObserver(guard('speed-cat', mark));
 
   // waits until the game has loaded, then asks for its type list
   let timer = null;

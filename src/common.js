@@ -56,6 +56,29 @@
     'pts' in a &&
     'cum' in a;
 
+  // ---- errors ----
+  // What an add-on does on its own (a timer, an observer, a hook) must not break the game, so its
+  // errors are caught. They are not swallowed: each different message is written to the console
+  // once, so a bug shows up without flooding it (a frame callback runs 60 times a second).
+  const reported = new Set();
+  const reportOnce = (label, error) => {
+    const key = label + ': ' + (error?.message ?? error);
+    if (reported.has(key)) return;
+    reported.add(key);
+    console.warn(label + ':', error);
+  };
+
+  // fn that reports what it throws instead of throwing it (at most two arguments are passed on)
+  const guard = (label, fn) =>
+    function (first, second) {
+      try {
+        return fn.call(this, first, second);
+      } catch (e) {
+        reportOnce(label, e);
+        return undefined;
+      }
+    };
+
   // arrival / departure: the rows of the SCHEDULE window tell us
   const flows = new Map(); // callsign -> 'arr' | 'dep'
   const readFlows = () => {
@@ -83,9 +106,10 @@
    * @param {HTMLElement} handle
    * @param {HTMLElement} box
    * @param {(left: number, top: number, startRect: DOMRect) => void} onMove
-   * @param {() => void} [onClick]
+   * @param {() => void} [onClick]  a press without movement
+   * @param {() => void} [onDrop]   the end of a drag that moved the box
    */
-  const draggable = (handle, box, onMove, onClick) => {
+  const draggable = (handle, box, onMove, onClick, onDrop) => {
     let drag = null;
     handle.style.touchAction = 'none';
     handle.onpointerdown = e => {
@@ -113,7 +137,8 @@
     };
     handle.onpointerup = e => {
       e.stopPropagation();
-      if (drag && !drag.moved) onClick?.();
+      if (drag?.moved) onDrop?.();
+      else if (drag) onClick?.();
       drag = null;
     };
   };
@@ -134,27 +159,63 @@
   const isShown = element =>
     !!element && !element.hidden && getComputedStyle(element).display !== 'none';
 
+  // ---- localStorage ----
+  // The storage may be blocked (or full): then even reading it throws. Nothing here does, a
+  // setting that cannot be read is as if it had not been saved, and one that cannot be saved
+  // only lasts until the page is reloaded.
+  const readStorage = key => {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      reportOnce('storage', e);
+      return null;
+    }
+  };
+  const saveStorage = (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      reportOnce('storage', e);
+    }
+  };
+  const removeStorage = key => {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      reportOnce('storage', e);
+    }
+  };
+  const storageKeys = () => {
+    try {
+      return Object.keys(localStorage);
+    } catch (e) {
+      reportOnce('storage', e);
+      return [];
+    }
+  };
+  const saveJson = (key, value) => saveStorage(key, JSON.stringify(value));
+
   /**
    * A value saved as JSON in localStorage; the fallback if there is none or it cannot be read.
    * @param {string} key
    * @param {*} fallback
    */
   const readJson = (key, fallback) => {
-    const text = localStorage.getItem(key);
+    const text = readStorage(key);
     if (text === null) return fallback;
     try {
       return JSON.parse(text);
     } catch {
-      return fallback;
+      return fallback; // saved by hand or by another version: as if there were nothing
     }
   };
 
   // a setting saved under an old key is moved to the new one
   const migrateKey = (from, to) => {
-    const value = localStorage.getItem(from);
+    const value = readStorage(from);
     if (value === null) return;
-    if (localStorage.getItem(to) === null) localStorage.setItem(to, value);
-    localStorage.removeItem(from);
+    if (readStorage(to) === null) saveStorage(to, value);
+    removeStorage(from);
   };
 
   // ---- the game's data ----
@@ -235,14 +296,15 @@
     };
   };
 
-  // A subscriber must not break what the game is doing, so what it throws is dropped. No spread
-  // of the arguments in here: that loops over an array, and so calls the iterator hook again.
+  // A subscriber must not break what the game is doing, so what it throws is reported (once), not
+  // passed on. No spread of the arguments in here: that loops over an array, and so calls the
+  // iterator hook again.
   const callAll = (subscribers, first, second) => {
     for (const subscriber of subscribers) {
       try {
         subscriber(first, second);
-      } catch {
-        // see above
+      } catch (e) {
+        reportOnce('hook', e);
       }
     }
   };
@@ -357,11 +419,7 @@
     const off = readOff();
     if (on) delete off[id];
     else off[id] = false;
-    try {
-      localStorage.setItem(OPTIONS, JSON.stringify(off));
-    } catch {
-      // storage may be full or blocked: the choice then only lasts until the next reload
-    }
+    saveJson(OPTIONS, off); // if that fails, the choice only lasts until the next reload
     if (feature) {
       if (on) startFeature(feature);
       else stopFeature(feature);
@@ -384,7 +442,9 @@
   //   flows, readFlows()                  callsign -> 'arr' | 'dep', from the SCHEDULE window
   //   el, addStyle, draggable             small DOM helpers
   //   isShown(element)                    on the screen, not hidden
-  //   readJson, migrateKey                small localStorage helpers
+  //   readStorage, saveStorage, removeStorage, storageKeys, readJson, saveJson, migrateKey
+  //                                       localStorage that does not throw if it is blocked
+  //   reportOnce(label, error), guard(label, fn)   report an error (once), call that does not throw
   //   inMenu(), inDebrief()               the game's own screens
   //   hookPush, hookIterator, hookRotate  watch Array push / array loops / canvas rotate; the
   //                                       subscription returns the function that ends it
@@ -402,8 +462,15 @@
     addStyle,
     draggable,
     isShown,
+    readStorage,
+    saveStorage,
+    removeStorage,
+    storageKeys,
     readJson,
+    saveJson,
     migrateKey,
+    reportOnce,
+    guard,
     speedCategory,
     inMenu,
     inDebrief,

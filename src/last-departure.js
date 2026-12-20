@@ -12,7 +12,7 @@
 
 const { isAircraft, aircraftOfStrip, el, addStyle, draggable } = window.twrAddons;
 const { readJson, speedCategory, findIcao, loadAirportFile, inMenu, inDebrief } = window.twrAddons;
-const { hookIterator } = window.twrAddons;
+const { hookIterator, guard, removeStorage, saveJson } = window.twrAddons;
 
 const Z_TOP = 2147483647;
 const POS = 'twrAddons:last-departure:pos';
@@ -378,22 +378,23 @@ const createBox = () => {
   closeButton.onpointerdown = e => e.stopPropagation(); // not a drag of the box
   box.append(rowsBox, closeButton);
   box.ondblclick = () => {
-    localStorage.removeItem(POS);
+    removeStorage(POS);
     Object.assign(box.style, DEFAULT_POS);
   };
 
   // drag with the mouse, anchored to the centre and bottom of the box
-  draggable(box, box, (left, top, start) => {
+  const move = (left, top, start) => {
     const half = box.offsetWidth / 2;
     const x = Math.max(half, Math.min(innerWidth - half, left + start.width / 2));
     const bottom = Math.max(
       0,
       Math.min(innerHeight - box.offsetHeight, innerHeight - top - start.height)
     );
-    const pos = { left: x + 'px', bottom: bottom + 'px' };
-    localStorage.setItem(POS, JSON.stringify(pos));
-    Object.assign(box.style, pos);
-  });
+    Object.assign(box.style, { left: x + 'px', bottom: bottom + 'px' });
+  };
+  // the place is saved when the drag is over, not at every step of it
+  const drop = () => saveJson(POS, { left: box.style.left, bottom: box.style.bottom });
+  draggable(box, box, move, undefined, drop);
   return { box, rowsBox, closeButton };
 };
 
@@ -623,7 +624,7 @@ const startCore = () => {
       else strip.querySelector('.twr-wait')?.remove();
     }
   };
-  const watcher = new MutationObserver(showWaits);
+  const watcher = new MutationObserver(guard('last-departure', showWaits));
   watcher.observe(document.body, { childList: true, subtree: true });
 
   const markWaits = (list, t) => {
@@ -687,7 +688,7 @@ const startCore = () => {
     }
     render(t);
   };
-  const timer = setInterval(tick, TICK_MS);
+  const timer = setInterval(guard('last-departure', tick), TICK_MS);
 
   // switches one of the two parts on or off
   const setPartEnabled = (part, value) => {

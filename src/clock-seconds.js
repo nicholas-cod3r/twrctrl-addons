@@ -3,7 +3,7 @@
 // (t moves in steps of about a second, the part not yet added is in acc), it runs with the
 // simulation (rate changes, pause), so the seconds are: (t - t at the last minute change) mod 60.
 window.twrAddons.register('clock-seconds', 'Clock seconds', () => {
-  const { addStyle } = window.twrAddons;
+  const { addStyle, guard } = window.twrAddons;
 
   const TICK_MS = 100;
 
@@ -52,9 +52,9 @@ window.twrAddons.register('clock-seconds', 'Clock seconds', () => {
     .wx-clock-row { gap: 3px !important }
     #wxClock { letter-spacing: 0 !important; font-variant-numeric: tabular-nums }`);
 
-  const timer = setInterval(tick, TICK_MS);
+  const timer = setInterval(guard('clock-seconds', tick), TICK_MS);
   // the game rewrites the clock at every minute: the seconds are put back right after it
-  const observer = new MutationObserver(tick);
+  const observer = new MutationObserver(guard('clock-seconds', tick));
   const clockOnStart = getClock();
   if (clockOnStart) {
     observer.observe(clockOnStart, { childList: true, characterData: true, subtree: true });

@@ -1,6 +1,6 @@
 // Show a CONT bar in the strip once the arrival on the final has been taken over
 window.twrAddons.register('cont-bar', 'CONT bar', () => {
-  const { isAircraft, aircraftOfStrip, addStyle, hookIterator } = window.twrAddons;
+  const { isAircraft, aircraftOfStrip, addStyle, hookIterator, guard } = window.twrAddons;
 
   const MARK_INTERVAL_MS = 200;
 
@@ -110,7 +110,7 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
     }
     if (unknown) watch();
   };
-  const timer = setInterval(mark, MARK_INTERVAL_MS);
+  const timer = setInterval(guard('cont-bar', mark), MARK_INTERVAL_MS);
 
   return () => {
     clearInterval(timer);

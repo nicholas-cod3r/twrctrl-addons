@@ -1,6 +1,6 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
 window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
-  const { isAircraft, findIcao, loadAirportFile, hookPush, hookRotate } = window.twrAddons;
+  const { isAircraft, findIcao, loadAirportFile, hookPush, hookRotate, guard } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
   const HEADING_EPSILON = 1e-9;
@@ -51,7 +51,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   const currentFrame = () => {
     if (!frame) {
       frame = { list: liveAircraft(), points: new Map(), selected: null };
-      queueMicrotask(render); // runs after the game has finished its frame
+      queueMicrotask(guard('taxi-route', render)); // runs after the game has finished its frame
     }
     return frame;
   };

@@ -1,6 +1,6 @@
 // Paint arriving aircraft pink on the radar
 window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
-  const { isAircraft, flows, readFlows, hookPush, hookRotate } = window.twrAddons;
+  const { isAircraft, flows, readFlows, hookPush, hookRotate, guard } = window.twrAddons;
 
   const COLOR = '#ff6ad5'; // arrival
   const MUTED = '#7d2f68'; // arrival that the game draws dimmed
@@ -129,7 +129,7 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
     for (const ref of refs) if (!ref.deref()) refs.delete(ref);
   };
   refresh();
-  const timer = setInterval(refresh, REFRESH_MS);
+  const timer = setInterval(guard('arrival-color', refresh), REFRESH_MS);
 
   return () => {
     clearInterval(timer);

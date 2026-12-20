@@ -1,6 +1,6 @@
 // Penalties sidebar
 window.twrAddons.register('penalties', 'Penalties sidebar', () => {
-  const { el, draggable, flows, readFlows, inMenu, hookPush } = window.twrAddons;
+  const { el, draggable, flows, readFlows, inMenu, hookPush, reportOnce } = window.twrAddons;
 
   const Z_TOP = 2147483647;
   const VISIBLE = 5; // how many rows are visible, the rest can be scrolled
@@ -192,7 +192,6 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
     if (item.kind === 'score' && typeof item.text === 'string') {
       const color = /taxi route/.test(item.text) ? '#fc6' : '';
       addRow(scoreText(item.text), color, item.cs || item.text.split(' ')[0]);
-      console.log('penalties: ' + item.text);
       return;
     }
 
@@ -201,7 +200,6 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
       if (!item.owned) return; // not your fault
       const text = [item.cs, item.title || item.kind, item.why].filter(Boolean).join(' · ');
       addRow(text, '#f77', item.cs);
-      console.log('penalties: incident: ' + text);
       return;
     }
 
@@ -225,8 +223,9 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
     for (let i = 0; i < items.length; i++) {
       try {
         inspect(items[i]);
-      } catch {
-        // an item of any shape may be pushed: one that cannot be read is skipped
+      } catch (e) {
+        // an item of any shape may be pushed: one that cannot be read is skipped (and reported)
+        reportOnce('penalties', e);
       }
     }
   });

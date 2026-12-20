@@ -1,6 +1,7 @@
 // Runway direction selector on the Select Airport screen, per airport
 window.twrAddons.register('runway-select', 'Runway direction selector', () => {
-  const { el, migrateKey, readJson, loadAirportFile } = window.twrAddons;
+  const { el, migrateKey, readJson, loadAirportFile, reportOnce } = window.twrAddons;
+  const { readStorage, saveStorage, saveJson, storageKeys } = window.twrAddons;
 
   const KEY = 'twrAddons:runway-select:dir:'; // + ICAO
   const LAST = 'twrAddons:runway-select:lastStart';
@@ -8,12 +9,12 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
   const RESTORE_POLL_MS = 300;
 
   // settings saved by earlier versions
-  for (const old of Object.keys(localStorage).filter(k => k.startsWith('rwyDir:'))) {
+  for (const old of storageKeys().filter(k => k.startsWith('rwyDir:'))) {
     migrateKey(old, KEY + old.slice('rwyDir:'.length));
   }
   migrateKey('rwyLastStart', LAST);
 
-  const getChoice = icao => localStorage.getItem(KEY + icao) || 'Auto';
+  const getChoice = icao => readStorage(KEY + icao) || 'Auto';
   let active = true;
 
   // runway direction from the designators: 01L, 01R -> 01
@@ -176,11 +177,22 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
       kind === 'anav'
         ? patchAnav
         : data => patchWeather(data, String(data?.icao || name.slice(0, 4)).toUpperCase());
+    // a stand-in for the Response with the parts the game uses (ok, status, text(), json())
     return {
       ok: response.ok,
       status: response.status,
       text: () => response.text(),
-      json: async () => apply(await response.json())
+      json: async () => {
+        const data = await response.json();
+        try {
+          return apply(data);
+        } catch (e) {
+          // a bug in the patch must not stop the game from loading the airport: it gets the
+          // file as it is, only without the runway choice
+          reportOnce('runway-select', e);
+          return data;
+        }
+      }
     };
   };
   window.airportFetch = patchedFetch;
@@ -236,7 +248,7 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
       );
       button.type = 'button';
       button.onclick = () => {
-        localStorage.setItem(KEY + icao, choice.id);
+        saveStorage(KEY + icao, choice.id);
         render(icao, configs);
       };
       row.append(button);
@@ -265,7 +277,8 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
     const configs = await loadConfigs(icao);
     if (active && current === icao) render(icao, configs);
   };
-  const watcher = new MutationObserver(update);
+  const runUpdate = () => update().catch(e => reportOnce('runway-select', e));
+  const watcher = new MutationObserver(runUpdate);
   watcher.observe(info, {
     childList: true,
     subtree: true,
@@ -273,7 +286,7 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
     attributes: true,
     attributeFilter: ['class']
   });
-  update();
+  runUpdate();
 
   // ---- remember the last started setup: airport and sliders ----
   // (the runway choice is already stored per airport)
@@ -284,7 +297,7 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
 
   const save = () => {
     const sliders = Object.fromEntries(SLIDERS.map(id => [id, document.getElementById(id)?.value]));
-    localStorage.setItem(LAST, JSON.stringify({ icao: current, sliders }));
+    saveJson(LAST, { icao: current, sliders });
   };
   startButtons.forEach(b => b.addEventListener('click', save, true));
 
