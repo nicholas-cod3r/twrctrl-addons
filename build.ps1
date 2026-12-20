@@ -25,6 +25,9 @@ if (-not $release) {
     } catch {
         # no git here, or no tag yet: the version then starts from 0
     }
+    # a failed git describe (a shallow checkout has no tags) must not become the exit code of the
+    # script: the pwsh step of GitHub Actions ends with `exit $LASTEXITCODE`
+    $global:LASTEXITCODE = 0
     $Version = $last + '.' + (Get-Date -Format 'yyyyMMddHHmmss')
 }
 
