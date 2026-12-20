@@ -9,6 +9,7 @@ Features:
 - **Given command:** the command you have given to the selected aircraft is shown on the map too.
 - **Speed category:** each aircraft strip shows the speed category of the aircraft.
 - **Introduce `CONT` bar:** appears on the strip once you have answered an arrival on the final.
+- **Select aircraft from radio chat:** click the callsign of a pilot's call in the RADIO window to select that aircraft, like a click on its strip or on the map. The command line is ready for the command.
 - **Last departure:** a small draggable box shows the last aircraft that started its take-off roll on each runway: callsign, type, speed and wake category, SID and the time since the roll began (the departure separation counts from there). A newer take-off replaces it, it goes away after 5 minutes, or earlier with its X. Drag it anywhere; a double click puts it back to its place.
 - **Departure wait on the strip:** the strip of each taxiing or waiting departure shows how long it would have to wait if it took off next, or a green dot when it can go now. It follows the game's own departure separation rule: speed groups, wake category and SIDs that part by 45° or more.
 - **Penalties sidebar:** the penalties you have received, in one list. It tells you more than the game does: it also names the flight each problem happened with.
