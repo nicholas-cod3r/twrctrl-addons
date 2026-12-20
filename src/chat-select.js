@@ -1,7 +1,7 @@
 // A click on the callsign in the radio window selects that aircraft,
 // like a click on the map or its strip
 window.twrAddons.register('chat-select', 'Select aircraft from radio chat', () => {
-  const { addStyle } = window.twrAddons;
+  const { addStyle, strips, commandLine } = window.twrAddons;
 
   const css = addStyle(`
     #chatLog .chat-line.in .dir { cursor: pointer; border-radius: 2px }
@@ -12,19 +12,17 @@ window.twrAddons.register('chat-select', 'Select aircraft from radio chat', () =
 
   const select = callsign => {
     // the strip's own click is what selects the aircraft in the game
-    const strip = [...document.querySelectorAll('.strip[data-cs]')].find(
-      s => s.dataset.cs === callsign
-    );
+    const strip = strips().find(s => s.dataset.cs === callsign);
     if (strip) {
       strip.click();
       return;
     }
     // an aircraft without a strip: the callsign goes to the command line, as far as that can go
-    const commandLine = document.getElementById('cmd');
-    if (!commandLine) return;
-    commandLine.value = callsign;
-    commandLine.dispatchEvent(new Event('input', { bubbles: true }));
-    commandLine.focus();
+    const input = commandLine();
+    if (!input) return;
+    input.value = callsign;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
   };
 
   const onClick = e => {
@@ -33,7 +31,7 @@ window.twrAddons.register('chat-select', 'Select aircraft from radio chat', () =
     if (!callsign) return;
     e.stopPropagation();
     select(callsign);
-    document.getElementById('cmd')?.focus();
+    commandLine()?.focus();
   };
   document.addEventListener('click', onClick, true);
 

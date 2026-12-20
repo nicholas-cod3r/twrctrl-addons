@@ -1,6 +1,6 @@
 // Paint arriving aircraft pink on the radar
 window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
-  const { isAircraft, flows, readFlows, hookPush, hookRotate, guard } = window.twrAddons;
+  const { flows, readFlows, hookRotate, guard, trackAircraft } = window.twrAddons;
 
   const COLOR = '#ff6ad5'; // arrival
   const MUTED = '#7d2f68'; // arrival that the game draws dimmed
@@ -24,9 +24,7 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
   // ---- which aircraft is being drawn ----
   // The game calls rotate(aircraft.hdg + 90°), then sets fillStyle, so we watch reads of hdg.
   let lastRead = null;
-  // the game makes many short-lived copies of aircraft, so only weak references are kept
   const hooked = new WeakSet();
-  const refs = new Set();
   const hook = aircraft => {
     if (hooked.has(aircraft) || !Object.getOwnPropertyDescriptor(aircraft, 'hdg')?.writable) {
       return;
@@ -44,7 +42,6 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
       }
     });
     hooked.add(aircraft);
-    refs.add(new WeakRef(aircraft));
   };
   const unhook = aircraft => {
     const value = aircraft.hdg;
@@ -59,10 +56,7 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
 
   // aircraft are caught when the game pushes them into a list;
   // this also hooks the ones already in that list
-  const unhookPush = hookPush((list, items) => {
-    if (!items.some(isAircraft)) return;
-    for (const a of list) if (isAircraft(a)) hook(a);
-  });
+  const aircraftTracker = trackAircraft(hook);
 
   // ---- swap the colour ----
   const drawn = new Map(); // callsign -> arrival?, filled while drawing the icons
@@ -126,17 +120,16 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
   const refresh = () => {
     readColors();
     readFlows();
-    for (const ref of refs) if (!ref.deref()) refs.delete(ref);
+    aircraftTracker.prune();
   };
   refresh();
   const timer = setInterval(guard('arrival-color', refresh), REFRESH_MS);
 
   return () => {
     clearInterval(timer);
-    unhookPush();
+    aircraftTracker.stop();
     unhookRotate();
-    for (const ref of refs) if (ref.deref()) unhook(ref.deref());
-    refs.clear();
+    for (const aircraft of aircraftTracker.live()) if (hooked.has(aircraft)) unhook(aircraft);
     delete ctx.fillStyle;
     delete ctx.fillText;
   };

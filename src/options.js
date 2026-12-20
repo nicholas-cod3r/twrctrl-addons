@@ -3,8 +3,8 @@
 window.twrAddons.register('options', 'Options', () => {
   const { el, inMenu, isShown, features, isEnabled, setEnabled, onChange, version } =
     window.twrAddons;
+  const { Z_TOP, plainKey } = window.twrAddons;
 
-  const Z_TOP = 2147483647;
   const ACCENT = '#4fd1a1';
   const BUTTON_COLOR = '#cfd8d4';
   const BUTTON_BORDER = 'rgba(255,255,255,.25)';
@@ -17,11 +17,10 @@ window.twrAddons.register('options', 'Options', () => {
     position:fixed;top:12px;left:12px;z-index:${Z_TOP};height:30px;padding:0 12px;cursor:pointer;
     display:none;align-items:center;justify-content:center;border-radius:8px;
     background:rgba(0,0,0,.45);color:${BUTTON_COLOR};border:1px solid ${BUTTON_BORDER};
-    font:600 13px/1 sans-serif;letter-spacing:.08em`
+    font:600 13px/1 sans-serif;letter-spacing:.08em`,
+    'ADDONS',
+    { type: 'button', title: 'Addons (F9)' }
   );
-  addonsButton.type = 'button';
-  addonsButton.title = 'Addons (F9)';
-  addonsButton.textContent = 'ADDONS';
   const setHover = hovered => {
     addonsButton.style.color = hovered ? ACCENT : BUTTON_COLOR;
     addonsButton.style.borderColor = hovered ? ACCENT : BUTTON_BORDER;
@@ -63,10 +62,9 @@ window.twrAddons.register('options', 'Options', () => {
     'button',
     `
     background:none;border:0;color:inherit;font-size:20px;line-height:1;cursor:pointer`,
-    '\u00d7'
+    '\u00d7',
+    { type: 'button', title: 'Close (Esc)' }
   );
-  closeButton.type = 'button';
-  closeButton.title = 'Close (Esc)';
   header.append(closeButton);
   const list = el('div', 'padding:8px 16px;overflow:auto');
   const footer = el(
@@ -126,12 +124,11 @@ window.twrAddons.register('options', 'Options', () => {
   });
 
   const onKeyDown = e => {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
-    if (e.code === 'Escape' && isOpen()) {
+    if (plainKey(e, 'Escape') && isOpen()) {
       e.preventDefault();
       e.stopPropagation();
       hide();
-    } else if (e.code === 'F9') {
+    } else if (plainKey(e, 'F9')) {
       e.preventDefault();
       e.stopPropagation();
       if (!e.repeat) toggle();

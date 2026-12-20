@@ -1,8 +1,7 @@
 // Penalties sidebar
 window.twrAddons.register('penalties', 'Penalties sidebar', () => {
-  const { el, draggable, flows, readFlows, inMenu, hookPush, reportOnce } = window.twrAddons;
+  const { el, draggable, flows, readFlows, inMenu, hookPush, reportOnce, Z_TOP } = window.twrAddons;
 
-  const Z_TOP = 2147483647;
   const VISIBLE = 5; // how many rows are visible, the rest can be scrolled
   const KEEP = 200; // how many rows we keep
   const PANEL_WIDTH_PX = 390;

@@ -1,6 +1,6 @@
 // Show a CONT bar in the strip once the arrival on the final has been taken over
 window.twrAddons.register('cont-bar', 'CONT bar', () => {
-  const { isAircraft, aircraftOfStrip, addStyle, hookIterator, guard } = window.twrAddons;
+  const { aircraftOfStrip, addStyle, guard, strips, createListWatcher, el } = window.twrAddons;
 
   const MARK_INTERVAL_MS = 200;
 
@@ -43,35 +43,14 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
 
   // the game loops over its aircraft list all the time: to catch it we watch the loops
   // for a moment, but only while there is a strip whose aircraft we do not know
-  const candidates = new Set(); // weak references
-  const seen = new WeakSet();
-  // no for...of over an array in here: it would call this very function again
-  const collect = list => {
-    if (!seen.has(list) && list.length && isAircraft(list[0])) {
-      seen.add(list);
-      candidates.add(new WeakRef(list));
-    }
-  };
-  let stopWatching = null;
-  const watch = () => {
-    stopWatching ??= hookIterator(collect);
-  };
-  const unwatch = () => {
-    stopWatching?.();
-    stopWatching = null;
-  };
+  const watcher = createListWatcher();
 
   // a strip's data-i is the index of its aircraft in the game's list;
   // shorter lists can hold the same aircraft, the longest one is the game's own
-  const findAircraft = strip => {
+  const findAircraft = (lists, strip) => {
     let found;
     let size = 0;
-    for (const ref of candidates) {
-      const list = ref.deref();
-      if (!list) {
-        candidates.delete(ref);
-        continue;
-      }
+    for (const list of lists) {
       const aircraft = aircraftOfStrip(list, strip);
       if (list.length > size && aircraft) {
         found = aircraft;
@@ -94,28 +73,27 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
 
   // the strip's own parts are left alone, we only add a bar; CLRD takes its place
   const mark = () => {
-    unwatch();
+    watcher.unwatch();
+    const lists = watcher.lists();
     let unknown = false;
-    for (const strip of document.querySelectorAll('.strip[data-cs]')) {
-      const aircraft = findAircraft(strip);
+    for (const strip of strips()) {
+      const aircraft = findAircraft(lists, strip);
       if (!aircraft) unknown = true;
       if (strip.classList.contains('clr') || !takenOver(aircraft)) {
         unmark(strip);
       } else if (!strip.dataset.cont) {
-        const bar = document.createElement('div');
-        bar.className = 'twr-cont';
-        strip.appendChild(bar);
+        strip.appendChild(el('div', '', undefined, { className: 'twr-cont' }));
         strip.dataset.cont = '1';
       }
     }
-    if (unknown) watch();
+    if (unknown) watcher.watch();
   };
   const timer = setInterval(guard('cont-bar', mark), MARK_INTERVAL_MS);
 
   return () => {
     clearInterval(timer);
-    unwatch();
-    candidates.clear();
+    watcher.unwatch();
+    watcher.reset();
     css.remove();
     document.querySelectorAll('.strip[data-cont]').forEach(unmark);
   };

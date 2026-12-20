@@ -1,24 +1,11 @@
 // Show aircraft speed category in strip
 window.twrAddons.register('speed-cat', 'Speed category', () => {
-  const { speedCategory, addStyle, guard } = window.twrAddons;
-
-  const RETRY_LOADING_MS = 500;
-  const RETRY_EMPTY_LIST_MS = 5000;
+  const { addStyle, guard, reportOnce, speedBadgeCss, loadAircraftTypes } = window.twrAddons;
 
   const categoryByCode = new Map(); // ICAO code -> category
   let active = true;
 
-  const css = addStyle(`
-    .strip .ty[data-spd]::after {
-      content: attr(data-spd);
-      display: inline-block;
-      margin-left: 4px;
-      padding: 0 4px;
-      border-radius: 3px;
-      background: #ffd400;
-      color: #000;
-      font-weight: bold;
-    }`);
+  const css = addStyle(speedBadgeCss('.strip .ty[data-spd]'));
 
   // we only write an attribute, the strip's structure is left alone
   const mark = () => {
@@ -30,33 +17,20 @@ window.twrAddons.register('speed-cat', 'Speed category', () => {
   };
   const watcher = new MutationObserver(guard('speed-cat', mark));
 
-  // waits until the game has loaded, then asks for its type list
-  let timer = null;
-  const start = async () => {
-    if (!document.body || typeof window.loadAircraftLibrary !== 'function') {
-      timer = setTimeout(start, RETRY_LOADING_MS);
-      return;
-    }
-    try {
-      for (const type of Object.values(await window.loadAircraftLibrary())) {
-        for (const code of type.codes || []) categoryByCode.set(code, speedCategory(type));
+  // waits until the game has its type list
+  loadAircraftTypes()
+    .then(types => {
+      if (!active) return;
+      for (const type of types.values()) {
+        for (const code of type.codes) categoryByCode.set(code, type.spd);
       }
-    } catch (e) {
-      console.warn('speed-cat: the aircraft type list could not be loaded', e);
-    }
-    if (!active) return;
-    if (!categoryByCode.size) {
-      timer = setTimeout(start, RETRY_EMPTY_LIST_MS);
-      return;
-    }
-    watcher.observe(document.body, { childList: true, subtree: true, characterData: true });
-    mark();
-  };
-  start();
+      watcher.observe(document.body, { childList: true, subtree: true, characterData: true });
+      mark();
+    })
+    .catch(e => reportOnce('speed-cat', e));
 
   return () => {
     active = false;
-    clearTimeout(timer);
     watcher.disconnect();
     css.remove();
     for (const typeCell of document.querySelectorAll('.ty[data-spd]')) delete typeCell.dataset.spd;

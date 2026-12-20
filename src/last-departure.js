@@ -10,18 +10,17 @@
 // functions of their arguments), the pieces of the screen, and startCore, which watches the game
 // and puts the two together.
 
-const { isAircraft, aircraftOfStrip, el, addStyle, draggable } = window.twrAddons;
-const { readJson, speedCategory, findIcao, loadAirportFile, inMenu, inDebrief } = window.twrAddons;
-const { hookIterator, guard, removeStorage, saveJson } = window.twrAddons;
+const { aircraftOfStrip, el, addStyle, draggable, Z_TOP, strips, speedBadgeCss } = window.twrAddons;
+const { readJson, findIcao, loadAirportFile, inMenu, inDebrief } = window.twrAddons;
+const { guard, removeStorage, saveJson, createListWatcher } = window.twrAddons;
+const { aircraftTypes, loadAircraftTypes } = window.twrAddons;
 
-const Z_TOP = 2147483647;
 const POS = 'twrAddons:last-departure:pos';
 const DEFAULT_POS = { left: '50%', bottom: '10px' };
 const SHOW_S = 300; // simulation seconds
 const GROUP_S = 15; // the timers this close to the shortest one of a runway are shown
 // as the fastest group
 const TICK_MS = 200;
-const LIBRARY_RETRY_MS = 500;
 const SEARCH_MS = 2000; // how long the game's loops are watched
 const SEARCH_RETRY_MS = 1000;
 const ROLL_BACKDATE_MAX_S = 10;
@@ -280,20 +279,19 @@ const markFastestGroup = waits => {
 
 // ---- the game's aircraft list: which of the collected lists is the game's own ----
 // the longest one in which every strip finds its aircraft (the others are copies, sorted
-// differently); candidates: weak references of lists
-const pickGameList = (candidates, strips) => {
+// differently)
+const pickGameList = (lists, stripList) => {
   let best = null;
-  for (const ref of candidates) {
-    const list = ref.deref();
-    if (!list || (best && list.length <= best.length)) continue;
-    if (strips.length && strips.every(strip => aircraftOfStrip(list, strip))) best = list;
+  for (const list of lists) {
+    if (best && list.length <= best.length) continue;
+    if (stripList.length && stripList.every(strip => aircraftOfStrip(list, strip))) best = list;
   }
   return best;
 };
 
 // the game may have replaced its list: if no strip matches it any more, it is not the game's list
-const isListStale = (list, strips) =>
-  strips.length > 0 && ![...strips].some(strip => aircraftOfStrip(list, strip));
+const isListStale = (list, stripList) =>
+  stripList.length > 0 && !stripList.some(strip => aircraftOfStrip(list, strip));
 
 // ---- the pieces of the screen ----
 
@@ -313,16 +311,7 @@ const STYLE = `
   .twr-ld .rp b { display: inline-block; text-align: center; box-sizing: border-box }
   .twr-ld .rp b:first-child { width: 7.5em; flex-shrink: 0 }
   .twr-ld .rp b:last-child { order: -1; width: 3.4em; flex-shrink: 0 }
-  .twr-ld .ty[data-spd]::after {
-    content: attr(data-spd);
-    display: inline-block;
-    margin-left: 4px;
-    padding: 0 4px;
-    border-radius: 3px;
-    background: #ffd400;
-    color: #000;
-    font-weight: bold;
-  }
+  ${speedBadgeCss('.twr-ld .ty[data-spd]')}
   .twr-ld .twr-t { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums }
   .twr-ld .twr-x { cursor: pointer; padding: 0 .3em; opacity: .7 }
   .twr-ld .twr-x:hover { opacity: 1; color: #ff6a6a }
@@ -366,15 +355,13 @@ const createBox = () => {
     position:fixed;transform:translateX(-50%);z-index:${Z_TOP};
     padding:3px 8px;background:rgba(0,0,0,.45);color:var(--text);border-radius:4px;
     white-space:nowrap;cursor:move;user-select:none;touch-action:none;display:none;
-    align-items:center;gap:.6em`
+    align-items:center;gap:.6em`,
+    undefined,
+    { className: 'twr-ld', title: 'Drag to move, double click to put it back to its place' }
   );
-  box.className = 'twr-ld';
-  box.title = 'Drag to move, double click to put it back to its place';
   Object.assign(box.style, DEFAULT_POS, readJson(POS, {}));
   const rowsBox = el('div', 'display:flex;flex-direction:column');
-  const closeButton = el('span', '', '✕');
-  closeButton.className = 'twr-x';
-  closeButton.title = 'Hide';
+  const closeButton = el('span', '', '✕', { className: 'twr-x', title: 'Hide' });
   closeButton.onpointerdown = e => e.stopPropagation(); // not a drag of the box
   box.append(rowsBox, closeButton);
   box.ondblclick = () => {
@@ -400,24 +387,20 @@ const createBox = () => {
 
 // a row of the box, built from the strip's own parts
 const makeRow = (rwy, departure) => {
-  const row = el('div', 'display:flex;align-items:center;gap:.8em');
-  row.className = 'strip';
-  const body = el('div', '');
-  body.className = 'strip-body';
-  const typeCell = el('span', '', departure.type);
-  typeCell.className = 'ty';
+  const row = el('div', 'display:flex;align-items:center;gap:.8em', undefined, {
+    className: 'strip'
+  });
+  const body = el('div', '', undefined, { className: 'strip-body' });
+  const typeCell = el('span', '', departure.type, { className: 'ty' });
   typeCell.dataset.spd = departure.spd;
-  const wakeCell = el('span', '', departure.wake);
   // the strip's own red for heavy/super
-  wakeCell.className = departure.wake === 'H' || departure.wake === 'J' ? 'wk alert' : 'wk';
-  const runwayCell = el('span', '');
-  runwayCell.className = 'rp';
+  const heavy = departure.wake === 'H' || departure.wake === 'J';
+  const wakeCell = el('span', '', departure.wake, { className: heavy ? 'wk alert' : 'wk' });
+  const runwayCell = el('span', '', undefined, { className: 'rp' });
   runwayCell.append(el('b', '', departure.sid), el('b', '', rwy));
-  const callsignCell = el('span', '', departure.cs);
-  callsignCell.className = 'cs';
+  const callsignCell = el('span', '', departure.cs, { className: 'cs' });
   body.append(callsignCell, typeCell, wakeCell, runwayCell);
-  const time = el('span', '', '');
-  time.className = 'twr-t';
+  const time = el('span', '', '', { className: 'twr-t' });
   row.append(body, time);
   return { row, time };
 };
@@ -426,8 +409,7 @@ const makeRow = (rwy, departure) => {
 const showWaitOnStrip = (strip, wait) => {
   let span = strip.querySelector('.twr-wait');
   if (!span) {
-    span = el('span', '');
-    span.className = 'twr-wait';
+    span = el('span', '', undefined, { className: 'twr-wait' });
     (strip.querySelector('.st') || strip.querySelector('.strip-body'))?.appendChild(span);
   }
   if (span.textContent !== wait.text) span.textContent = wait.text;
@@ -441,7 +423,6 @@ const startCore = () => {
   const enabledParts = { box: false, wait: false };
 
   // ---- state ----
-  const aircraftTypes = new Map(); // the game's type name -> { icao, wake, spd }
   const knownAircraft = new WeakMap(); // aircraft -> { rolling, rwy, sid }
   const lastDepartures = new Map(); // runway -> { cs, type, spd, wake, sid, t0 }
   const rowsByRunway = new Map(); // runway -> { row, time }
@@ -458,60 +439,26 @@ const startCore = () => {
   document.body.appendChild(box);
 
   // ---- aircraft types ----
-  let typesTimer = null;
-  const loadTypes = async () => {
-    if (typeof window.loadAircraftLibrary !== 'function') {
-      typesTimer = setTimeout(loadTypes, LIBRARY_RETRY_MS);
-      return;
-    }
-    try {
-      for (const [name, type] of Object.entries(await window.loadAircraftLibrary())) {
-        aircraftTypes.set(name, {
-          icao: type.icao || type.codes?.[0] || name,
-          wake: type.wake || '',
-          spd: speedCategory(type)
-        });
-      }
-    } catch (e) {
-      console.warn('last-departure: the aircraft type list could not be loaded', e);
-    }
-  };
-  loadTypes();
+  // the shared list (the game's type name -> { icao, wake, spd, ... }), filled as soon as the game
+  // has it
+  loadAircraftTypes();
 
   // ---- the game's aircraft list ----
   // The game loops over it all the time: for a moment we watch the loops and collect the lists of
   // aircraft, then pickGameList tells which is the game's own.
   let searching = false;
-  const candidates = new Set(); // weak references
-  let seen = new WeakSet(); // renewed at each search, or a list missed once would never be
-  // collected again
-  // no for...of over an array in here: it would call this very function again
-  const collect = list => {
-    if (!seen.has(list) && list.length && isAircraft(list[0])) {
-      seen.add(list);
-      candidates.add(new WeakRef(list));
-    }
-  };
-  let stopWatching = null;
-  const watch = () => {
-    stopWatching ??= hookIterator(collect);
-  };
-  const unwatch = () => {
-    stopWatching?.();
-    stopWatching = null;
-  };
+  const listWatcher = createListWatcher();
   const search = () => {
     if (searching) return;
     searching = true;
     listRef = null;
-    candidates.clear();
-    seen = new WeakSet();
-    watch();
+    listWatcher.reset(); // a list that was missed once must be found again
+    listWatcher.watch();
     setTimeout(() => {
-      unwatch();
-      const best = pickGameList(candidates, [...document.querySelectorAll('.strip[data-cs]')]);
+      listWatcher.unwatch();
+      const best = pickGameList(listWatcher.lists(), strips());
       if (best) listRef = new WeakRef(best);
-      candidates.clear();
+      listWatcher.reset();
       setTimeout(
         () => {
           searching = false;
@@ -618,7 +565,7 @@ const startCore = () => {
   // the time, so the marks are put back as soon as the page changes (before it is painted again),
   // or they would blink.
   const showWaits = () => {
-    for (const strip of document.querySelectorAll('.strip[data-cs]')) {
+    for (const strip of strips()) {
       const wait = waits.get(strip.dataset.cs);
       if (wait) showWaitOnStrip(strip, wait);
       else strip.querySelector('.twr-wait')?.remove();
@@ -630,7 +577,7 @@ const startCore = () => {
   const markWaits = (list, t) => {
     waits.clear();
     const pending = collectPendingTakeoffs(list);
-    for (const strip of document.querySelectorAll('.strip[data-cs]')) {
+    for (const strip of strips()) {
       const aircraft = aircraftOfStrip(list, strip);
       if (!aircraft || !isWaitingOnStrip(aircraft, strip)) continue;
       const key = pairKey(String(aircraft.depRwy));
@@ -676,7 +623,7 @@ const startCore = () => {
     }
     lastT = t;
     let list = listRef?.deref();
-    if (list && isListStale(list, document.querySelectorAll('.strip[data-cs]'))) {
+    if (list && isListStale(list, strips())) {
       listRef = null;
       list = null;
     }
@@ -704,8 +651,7 @@ const startCore = () => {
   const stop = () => {
     clearInterval(timer);
     watcher.disconnect();
-    clearTimeout(typesTimer);
-    unwatch();
+    listWatcher.unwatch();
     box.remove();
     style.remove();
     for (const wait of document.querySelectorAll('.twr-wait')) wait.remove();

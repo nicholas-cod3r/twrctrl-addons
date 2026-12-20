@@ -56,6 +56,8 @@
     'pts' in a &&
     'cum' in a;
 
+  let dead = false; // set when a newer copy takes over (shutdown), loops of this copy end then
+
   // ---- errors ----
   // What an add-on does on its own (a timer, an observer, a hook) must not break the game, so its
   // errors are caught. They are not swallowed: each different message is written to the console
@@ -92,13 +94,38 @@
    * @param {string} tag
    * @param {string} css   inline style (cssText)
    * @param {string} [text]
+   * @param {object} [props]  properties of the element: className, title, type, ...
    */
-  const el = (tag, css, text) => {
+  const el = (tag, css, text, props) => {
     const node = document.createElement(tag);
     node.style.cssText = css;
     if (text !== undefined) node.textContent = text;
+    if (props) Object.assign(node, props);
     return node;
   };
+
+  const Z_TOP = 2147483647; // above everything of the game
+
+  // the strips of the game's windows (they have the callsign in data-cs)
+  const strips = () => [...document.querySelectorAll('.strip[data-cs]')];
+  const commandLine = () => document.getElementById('cmd');
+
+  // a key without modifiers; e.code is the physical key, e.g. 'F8'
+  const plainKey = (e, code) =>
+    e.code === code && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
+
+  // the yellow badge after the aircraft type on a strip (the speed category in data-spd)
+  const speedBadgeCss = selector => `
+    ${selector}::after {
+      content: attr(data-spd);
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: #ffd400;
+      color: #000;
+      font-weight: bold;
+    }`;
 
   /**
    * Drags a box by its handle; a press without movement counts as a click.
@@ -356,6 +383,114 @@
     return rotatePatches.get(ctx)(handlers);
   };
 
+  // ---- the game's aircraft ----
+  // Collects the aircraft objects that the game pushes into its lists, calls onNew(aircraft) for
+  // each new one. The objects are held weakly: the game makes many short-lived copies.
+  //   live()   the aircraft that are still there (a new array)
+  //   prune()  forgets the ones that are gone
+  //   stop()   ends the collecting
+  const trackAircraft = onNew => {
+    const seen = new WeakSet();
+    const refs = new Set();
+    const stop = hookPush((list, items) => {
+      if (!items.some(isAircraft)) return;
+      for (const aircraft of list) {
+        if (!isAircraft(aircraft) || seen.has(aircraft)) continue;
+        seen.add(aircraft);
+        refs.add(new WeakRef(aircraft));
+        onNew?.(aircraft);
+      }
+    });
+    const prune = () => {
+      for (const ref of refs) if (!ref.deref()) refs.delete(ref);
+    };
+    // Arrays are filled with list[list.length] = x, not with push(): push is hooked (by this very
+    // function too), and a list built here must not go through those hooks.
+    const live = () => {
+      const aircraft = [];
+      for (const ref of refs) {
+        const one = ref.deref();
+        if (one) aircraft[aircraft.length] = one;
+        else refs.delete(ref);
+      }
+      return aircraft;
+    };
+    return { live, prune, stop };
+  };
+
+  // Finds the lists of aircraft that the game loops over (its own list and copies of it) by
+  // watching the array loops for a while:
+  //   watch(), unwatch()  start and end the watching
+  //   lists()             the lists found so far (a new array)
+  //   reset()             forgets them, so a list found before can be found again
+  const createListWatcher = () => {
+    const candidates = new Set(); // weak references
+    let seen = new WeakSet();
+    // no for...of over an array in here: it would call this very function again
+    const collect = list => {
+      if (!seen.has(list) && list.length && isAircraft(list[0])) {
+        seen.add(list);
+        candidates.add(new WeakRef(list));
+      }
+    };
+    let stopWatching = null;
+    const watch = () => {
+      stopWatching ??= hookIterator(collect);
+    };
+    const unwatch = () => {
+      stopWatching?.();
+      stopWatching = null;
+    };
+    const reset = () => {
+      candidates.clear();
+      seen = new WeakSet();
+    };
+    const lists = () => {
+      const found = [];
+      for (const ref of candidates) {
+        const list = ref.deref();
+        if (list) found[found.length] = list;
+        else candidates.delete(ref);
+      }
+      return found;
+    };
+    return { watch, unwatch, reset, lists };
+  };
+
+  // The game's aircraft types, one Map for all the add-ons: the game's type name -> { icao, codes,
+  // wake, spd }. Filled by loadAircraftTypes(), which tries again until the game has the list.
+  const aircraftTypes = new Map();
+  const TYPES_WAIT_MS = 500; // the game has not defined the loader yet
+  const TYPES_RETRY_MS = 5000; // the loader failed or gave nothing
+  let typesLoading = null;
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const loadAircraftTypes = () => {
+    typesLoading ??= (async () => {
+      while (!dead) {
+        if (typeof window.loadAircraftLibrary !== 'function') {
+          await pause(TYPES_WAIT_MS);
+          continue;
+        }
+        try {
+          for (const [name, type] of Object.entries(await window.loadAircraftLibrary())) {
+            aircraftTypes.set(name, {
+              icao: type.icao || type.codes?.[0] || name,
+              codes: type.codes || [],
+              wake: type.wake || '',
+              spd: speedCategory(type)
+            });
+          }
+          if (aircraftTypes.size) break;
+        } catch (e) {
+          reportOnce('aircraft types', e);
+        }
+        await pause(TYPES_RETRY_MS);
+      }
+      return aircraftTypes;
+    })();
+    return typesLoading;
+  };
+
   // ---- features ----
   // each add-on registers itself here, the Options window switches them on and off
   // The build replaces the token with the version of the bundle (the source files show 'dev')
@@ -428,7 +563,6 @@
   };
 
   // a newer copy takes over: everything of this one is stopped
-  let dead = false;
   const shutdown = () => {
     dead = true;
     listeners.clear();
@@ -440,7 +574,8 @@
   //   aircraftOfStrip(list, strip)        the aircraft of a strip in the game's list
   //   findIcao(), loadAirportFile(...)    the airport being played and its files
   //   flows, readFlows()                  callsign -> 'arr' | 'dep', from the SCHEDULE window
-  //   el, addStyle, draggable             small DOM helpers
+  //   el, addStyle, draggable, Z_TOP      small DOM helpers
+  //   strips(), commandLine(), plainKey(e, code), speedBadgeCss(selector)   the game's page
   //   isShown(element)                    on the screen, not hidden
   //   readStorage, saveStorage, removeStorage, storageKeys, readJson, saveJson, migrateKey
   //                                       localStorage that does not throw if it is blocked
@@ -448,6 +583,8 @@
   //   inMenu(), inDebrief()               the game's own screens
   //   hookPush, hookIterator, hookRotate  watch Array push / array loops / canvas rotate; the
   //                                       subscription returns the function that ends it
+  //   trackAircraft(onNew), createListWatcher()   the game's aircraft and its lists of them
+  //   aircraftTypes, loadAircraftTypes()  the game's type data, loaded once for all
   //   register(id, label, start)          add an add-on; start() returns the function that stops it
   //   features, isEnabled, setEnabled, onChange   what the Options window shows and switches
   //   version, kind, shutdown             this copy of the add-ons
@@ -461,6 +598,11 @@
     el,
     addStyle,
     draggable,
+    Z_TOP,
+    strips,
+    commandLine,
+    plainKey,
+    speedBadgeCss,
     isShown,
     readStorage,
     saveStorage,
@@ -477,6 +619,10 @@
     hookPush,
     hookIterator,
     hookRotate,
+    trackAircraft,
+    createListWatcher,
+    aircraftTypes,
+    loadAircraftTypes,
     version: VERSION,
     kind: KIND,
     features,

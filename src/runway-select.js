@@ -17,13 +17,13 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
   const getChoice = icao => readStorage(KEY + icao) || 'Auto';
   let active = true;
 
+  const union = (...lists) => [...new Set(lists.flatMap(l => [].concat(l || [])))];
+
   // runway direction from the designators: 01L, 01R -> 01
   const heading = list =>
     [
       ...new Set(
-        list
-          .flatMap(c => [].concat(c.arr || [], c.dep || []))
-          .map(r => String(r).replace(/[LRC]$/, ''))
+        union(...list.flatMap(c => [c.arr, c.dep])).map(r => String(r).replace(/[LRC]$/, ''))
       )
     ].join('/');
 
@@ -45,7 +45,6 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
     depAlt: [],
     ...(config.variants && { variants: config.variants.map(v => ({ ...v, depAlt: [] })) })
   });
-  const union = (...lists) => [...new Set(lists.flatMap(l => [].concat(l || [])))];
   const sameRunways = (a, b) =>
     ['arr', 'dep'].every(k => union(a[k]).sort().join() === union(b[k]).sort().join());
 
@@ -244,9 +243,9 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
         `
         cursor:pointer;padding:3px 8px;border-radius:3px;border:1px solid #4fd1a0;font:inherit;
         ${selected ? 'background:#4fd1a0;color:#000' : 'background:transparent;color:#4fd1a0'}`,
-        choice.label.toUpperCase()
+        choice.label.toUpperCase(),
+        { type: 'button' }
       );
-      button.type = 'button';
       button.onclick = () => {
         saveStorage(KEY + icao, choice.id);
         render(icao, configs);

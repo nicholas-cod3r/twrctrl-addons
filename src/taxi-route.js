@@ -1,6 +1,6 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
 window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
-  const { isAircraft, findIcao, loadAirportFile, hookPush, hookRotate, guard } = window.twrAddons;
+  const { findIcao, loadAirportFile, hookRotate, guard, trackAircraft } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
   const HEADING_EPSILON = 1e-9;
@@ -18,30 +18,8 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   }
 
   // ---- collect the aircraft objects ----
-  // the game makes many short-lived copies of aircraft, so only weak references are kept
-  const seen = new WeakSet();
-  const refs = new Set();
   let active = true; // a render queued before the stop must not draw after it
-  const unhookPush = hookPush((list, items) => {
-    if (!items.some(isAircraft)) return;
-    for (const a of list) {
-      if (!isAircraft(a) || seen.has(a)) continue;
-      seen.add(a);
-      refs.add(new WeakRef(a));
-    }
-  });
-
-  // Arrays are filled with list[list.length] = x in this file, not with push(): push is hooked
-  // (by the add-ons too), and a list built here must not go through those hooks.
-  const liveAircraft = () => {
-    const list = [];
-    for (const ref of refs) {
-      const a = ref.deref();
-      if (a) list[list.length] = a;
-      else refs.delete(ref);
-    }
-    return list;
-  };
+  const aircraftTracker = trackAircraft();
 
   // ---- what the game draws in the current frame ----
   // Map position -> screen position is screen = world * scale + offset. The game keeps
@@ -50,7 +28,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   let scale = null;
   const currentFrame = () => {
     if (!frame) {
-      frame = { list: liveAircraft(), points: new Map(), selected: null };
+      frame = { list: aircraftTracker.live(), points: new Map(), selected: null };
       queueMicrotask(guard('taxi-route', render)); // runs after the game has finished its frame
     }
     return frame;
@@ -349,7 +327,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     active = false;
     clearInterval(timer);
     viewWatcher.disconnect();
-    unhookPush();
+    aircraftTracker.stop();
     unhookRotate();
     delete ctx.fillRect;
     overlay.remove();
