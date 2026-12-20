@@ -22,7 +22,9 @@ if (-not $release) {
     try {
         $tag = git -C $PSScriptRoot describe --tags --abbrev=0 --match 'v*' 2>$null
         if ($LASTEXITCODE -eq 0 -and $tag -match '^v(\d+(\.\d+)*)$') { $last = $Matches[1] }
-    } catch {}
+    } catch {
+        # no git here, or no tag yet: the version then starts from 0
+    }
     $Version = $last + '.' + (Get-Date -Format 'yyyyMMddHHmmss')
 }
 

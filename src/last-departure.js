@@ -59,6 +59,7 @@ const formatMinutesSeconds = s =>
   Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 const isNil = value => value === null || value === undefined;
+const departureRunway = aircraft => String(aircraft.depRwy);
 const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 const bearing = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]);
 
@@ -68,7 +69,8 @@ const bearing = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]);
 // nav: { sids, runwayStart(rwy), fixPosition(name), courseAngle(course) }, see createSidNavigator
 const firstLegAngle = (nav, id, rwy) => {
   const legs = nav.sids[id]?.legs || [];
-  if (legs[0]?.type === 'CA' && isFinite(+legs[0].course)) return nav.courseAngle(+legs[0].course);
+  if (legs[0]?.type === 'CA' && Number.isFinite(+legs[0].course))
+    return nav.courseAngle(+legs[0].course);
   const from = nav.runwayStart(rwy);
   const leg = legs.find(l => l.fix && nav.fixPosition(l.fix));
   return from && leg ? bearing(from, nav.fixPosition(leg.fix)) : null;
@@ -77,8 +79,8 @@ const firstLegAngle = (nav, id, rwy) => {
 // the legs after the first one that go on in the same direction do not count as a turn
 const isStraightContinuation = (legs, i) =>
   legs[i].type === 'CA' &&
-  isFinite(+legs[i].course) &&
-  isFinite(+legs[0].course) &&
+  Number.isFinite(+legs[i].course) &&
+  Number.isFinite(+legs[0].course) &&
   Math.abs(wrapAngle(((+legs[i].course - +legs[0].course) * Math.PI) / 180)) <=
     STRAIGHT_LEG_TOLERANCE;
 
@@ -101,7 +103,7 @@ const secondLegAngle = (nav, id, rwy) => {
   while (i < legs.length - 1 && isStraightContinuation(legs, i)) i++;
   const leg = legs[i];
   if (leg.fix && nav.fixPosition(leg.fix)) return bearing(from, nav.fixPosition(leg.fix));
-  return isFinite(+leg.course) ? nav.courseAngle(+leg.course) : null;
+  return Number.isFinite(+leg.course) ? nav.courseAngle(+leg.course) : null;
 };
 
 // do two SIDs ({ first, second } angles) part by 45 degrees or more?
@@ -127,7 +129,7 @@ const createSidNavigator = data => {
     (p.lon - origin.lon) * metersPerDegLon,
     -(p.lat - origin.lat) * M_PER_DEG_LAT
   ];
-  const magVar = isFinite(+data.rules?.magVarW) ? +data.rules.magVarW : DEFAULT_MAG_VAR_W;
+  const magVar = Number.isFinite(+data.rules?.magVarW) ? +data.rules.magVarW : DEFAULT_MAG_VAR_W;
   const nav = {
     sids: data.sids || {},
     runwayStart: rwy => (runways[rwy]?.thr ? toMeters(runways[rwy].thr) : null),
@@ -223,7 +225,7 @@ const collectPendingTakeoffs = list => {
       !aircraft.airborne &&
       !aircraft.gone;
     if (!departing || !isCleared(aircraft)) continue;
-    const key = pairKey(String(aircraft.depRwy));
+    const key = pairKey(departureRunway(aircraft));
     if (!pending.has(key)) pending.set(key, []);
     pending.get(key).push(aircraft);
   }
@@ -245,7 +247,7 @@ const isWaitingOnStrip = (aircraft, strip) =>
 // previous: { cs, type, sid, rwy, t0 } or undefined; pendingInPair: the aircraft of the pair
 // that are cleared for take-off but have not started the roll
 const waitForAircraft = ({ aircraft, previous, pendingInPair, t, types, nav }) => {
-  const follower = { type: aircraft.type, sid: aircraft.sid?.id, rwy: String(aircraft.depRwy) };
+  const follower = { type: aircraft.type, sid: aircraft.sid?.id, rwy: departureRunway(aircraft) };
   let remaining = 0;
   let title = 'Can take off now';
   if (previous) {
@@ -255,7 +257,7 @@ const waitForAircraft = ({ aircraft, previous, pendingInPair, t, types, nav }) =
   }
   for (const other of pendingInPair) {
     if (other === aircraft) continue;
-    const leader = { type: other.type, sid: other.sid?.id, rwy: String(other.depRwy) };
+    const leader = { type: other.type, sid: other.sid?.id, rwy: departureRunway(other) };
     const need = separationSeconds(leader, follower, types, nav);
     if (need.seconds > remaining) {
       remaining = need.seconds;
@@ -447,6 +449,8 @@ const startCore = () => {
   // The game loops over it all the time: for a moment we watch the loops and collect the lists of
   // aircraft, then pickGameList tells which is the game's own.
   let searching = false;
+  let searchTimer = null;
+  let retryTimer = null;
   const listWatcher = createListWatcher();
   const search = () => {
     if (searching) return;
@@ -454,12 +458,12 @@ const startCore = () => {
     listRef = null;
     listWatcher.reset(); // a list that was missed once must be found again
     listWatcher.watch();
-    setTimeout(() => {
+    searchTimer = setTimeout(() => {
       listWatcher.unwatch();
       const best = pickGameList(listWatcher.lists(), strips());
       if (best) listRef = new WeakRef(best);
       listWatcher.reset();
-      setTimeout(
+      retryTimer = setTimeout(
         () => {
           searching = false;
         },
@@ -580,7 +584,7 @@ const startCore = () => {
     for (const strip of strips()) {
       const aircraft = aircraftOfStrip(list, strip);
       if (!aircraft || !isWaitingOnStrip(aircraft, strip)) continue;
-      const key = pairKey(String(aircraft.depRwy));
+      const key = pairKey(departureRunway(aircraft));
       const { remaining, title } = waitForAircraft({
         aircraft,
         previous: rollsByPair.get(key),
@@ -651,6 +655,8 @@ const startCore = () => {
   const stop = () => {
     clearInterval(timer);
     watcher.disconnect();
+    clearTimeout(searchTimer);
+    clearTimeout(retryTimer);
     listWatcher.unwatch();
     box.remove();
     style.remove();

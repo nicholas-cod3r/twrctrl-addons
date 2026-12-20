@@ -1,6 +1,6 @@
 // Runway direction selector on the Select Airport screen, per airport
 window.twrAddons.register('runway-select', 'Runway direction selector', () => {
-  const { el, migrateKey, readJson, loadAirportFile, reportOnce } = window.twrAddons;
+  const { el, migrateKey, readJson, loadAirportFile, reportOnce, inMenu } = window.twrAddons;
   const { readStorage, saveStorage, saveJson, storageKeys } = window.twrAddons;
 
   const KEY = 'twrAddons:runway-select:dir:'; // + ICAO
@@ -301,9 +301,19 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
   startButtons.forEach(b => b.addEventListener('click', save, true));
 
   // restore once, as soon as the airport list is visible
+  // (if the game is already running, there is nothing to restore: it gives up)
   const savedStart = readJson(LAST, null);
+  const RESTORE_GIVE_UP_MS = 10000;
+  const startedAt = Date.now();
+  let seenMenu = false;
   let restoreTimer = null;
   const restore = () => {
+    if (inMenu()) {
+      seenMenu = true;
+    } else if (seenMenu || Date.now() - startedAt > RESTORE_GIVE_UP_MS) {
+      clearInterval(restoreTimer);
+      return;
+    }
     const items = [...document.querySelectorAll('#startAirports .start-ap')];
     if (!items.length || items[0].offsetParent === null) return;
     clearInterval(restoreTimer);

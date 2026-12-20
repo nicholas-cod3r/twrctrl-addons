@@ -286,8 +286,7 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
       readFlows();
     }, POLL_MS);
   };
-  if (document.body) mount();
-  else document.addEventListener('DOMContentLoaded', mount, { once: true });
+  mount();
 
   return () => {
     unhookPush();
