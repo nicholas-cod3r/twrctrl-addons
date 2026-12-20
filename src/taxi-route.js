@@ -1,6 +1,6 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
 window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
-  const { isAircraft, findIcao, loadAirportFile } = window.twrAddons;
+  const { isAircraft, findIcao, loadAirportFile, hookPush, hookRotate } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
   const HEADING_EPSILON = 1e-9;
@@ -21,28 +21,17 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   // the game makes many short-lived copies of aircraft, so only weak references are kept
   const seen = new WeakSet();
   const refs = new Set();
-  const originalPush = Array.prototype.push;
-  let active = true;
-  function patchedPush(...items) {
-    const result = originalPush.apply(this, items);
-    if (active) {
-      try {
-        if (items.some(isAircraft)) {
-          for (const a of this) {
-            if (!isAircraft(a) || seen.has(a)) continue;
-            seen.add(a);
-            refs.add(new WeakRef(a));
-          }
-        }
-      } catch {
-        // whatever the game pushes, our hook must not break its own push
-      }
+  let active = true; // a render queued before the stop must not draw after it
+  const unhookPush = hookPush((list, items) => {
+    if (!items.some(isAircraft)) return;
+    for (const a of list) {
+      if (!isAircraft(a) || seen.has(a)) continue;
+      seen.add(a);
+      refs.add(new WeakRef(a));
     }
-    return result;
-  }
-  Array.prototype.push = patchedPush;
+  });
 
-  // Arrays are filled with list[list.length] = x in this file, not with push(): push is patched
+  // Arrays are filled with list[list.length] = x in this file, not with push(): push is hooked
   // (by the add-ons too), and a list built here must not go through those hooks.
   const liveAircraft = () => {
     const list = [];
@@ -68,18 +57,17 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   };
 
   // an icon is drawn right after rotate(heading + 90°)
-  const originalRotate = ctx.rotate;
-  function patchedRotate(angle) {
-    originalRotate.call(this, angle);
-    const f = currentFrame();
-    const match = f.list.filter(a => Math.abs(a.hdg + Math.PI / 2 - angle) < HEADING_EPSILON);
-    // skip if aircraft in different places have the same heading
-    if (!match.length || match.some(a => a.x !== match[0].x || a.y !== match[0].y)) return;
-    const m = this.getTransform();
-    const dpr = canvas.width / canvas.clientWidth;
-    f.points.set(match[0].cs, { x: match[0].x, y: match[0].y, sx: m.e / dpr, sy: m.f / dpr });
-  }
-  ctx.rotate = patchedRotate;
+  const unhookRotate = hookRotate(ctx, {
+    after: angle => {
+      const f = currentFrame();
+      const match = f.list.filter(a => Math.abs(a.hdg + Math.PI / 2 - angle) < HEADING_EPSILON);
+      // skip if aircraft in different places have the same heading
+      if (!match.length || match.some(a => a.x !== match[0].x || a.y !== match[0].y)) return;
+      const m = ctx.getTransform();
+      const dpr = canvas.width / canvas.clientWidth;
+      f.points.set(match[0].cs, { x: match[0].x, y: match[0].y, sx: m.e / dpr, sy: m.f / dpr });
+    }
+  });
 
   // only the selected aircraft gets an opaque box behind its label
   const originalFillRect = ctx.fillRect;
@@ -361,9 +349,8 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     active = false;
     clearInterval(timer);
     viewWatcher.disconnect();
-    if (Array.prototype.push === patchedPush) Array.prototype.push = originalPush;
-    // arrival-color.js wraps rotate too, so only our own wrapper is taken off
-    if (ctx.rotate === patchedRotate) ctx.rotate = originalRotate;
+    unhookPush();
+    unhookRotate();
     delete ctx.fillRect;
     overlay.remove();
   };

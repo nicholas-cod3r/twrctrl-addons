@@ -206,6 +206,94 @@
   const inMenu = () => document.body.classList.contains('menu-open');
   const inDebrief = () => isShown(document.getElementById('debrief'));
 
+  // ---- shared hooks ----
+  // Several add-ons watch the game through Array.prototype.push, Array.prototype[Symbol.iterator]
+  // and the canvas' rotate(). They used to wrap these one on top of the other, and each took its
+  // wrapper off only while it was the outermost one: switched off in the wrong order, a wrapper
+  // stayed on for good. Now there is one wrapper for all the subscribers of a function, put on
+  // when the first one comes and taken off when the last one leaves.
+  const createSharedPatch = (target, key, makeWrapper) => {
+    const subscribers = new Set();
+    const wasOwn = Object.prototype.hasOwnProperty.call(target, key);
+    let original = null;
+    let wrapper = null;
+    return subscriber => {
+      subscribers.add(subscriber);
+      if (!wrapper) {
+        original = target[key];
+        wrapper = makeWrapper(original, subscribers);
+        target[key] = wrapper;
+      }
+      return () => {
+        subscribers.delete(subscriber);
+        // if somebody else wrapped it after us, ours stays as a harmless pass-through
+        if (subscribers.size || target[key] !== wrapper) return;
+        if (wasOwn) target[key] = original;
+        else delete target[key];
+        wrapper = null;
+      };
+    };
+  };
+
+  // A subscriber must not break what the game is doing, so what it throws is dropped. No spread
+  // of the arguments in here: that loops over an array, and so calls the iterator hook again.
+  const callAll = (subscribers, first, second) => {
+    for (const subscriber of subscribers) {
+      try {
+        subscriber(first, second);
+      } catch {
+        // see above
+      }
+    }
+  };
+
+  // hookPush(fn) calls fn(array, items) after each array.push(...items); returns the unsubscribe
+  const hookPush = createSharedPatch(
+    Array.prototype,
+    'push',
+    (original, subscribers) =>
+      function (...items) {
+        const result = original.apply(this, items);
+        callAll(subscribers, this, items);
+        return result;
+      }
+  );
+
+  // hookIterator(fn) calls fn(array) before each loop over an array (for...of, spread, ...); the
+  // subscribers must not loop over arrays themselves, that would call them again; returns the
+  // unsubscribe
+  const hookIterator = createSharedPatch(
+    Array.prototype,
+    Symbol.iterator,
+    (original, subscribers) =>
+      function () {
+        callAll(subscribers, this);
+        return original.call(this);
+      }
+  );
+
+  // hookRotate(ctx, { before, after }) calls before(angle, ctx) and after(angle, ctx) around each
+  // ctx.rotate(angle); returns the unsubscribe
+  const rotatePatches = new WeakMap();
+  const hookRotate = (ctx, handlers) => {
+    if (!rotatePatches.has(ctx)) {
+      rotatePatches.set(
+        ctx,
+        createSharedPatch(
+          ctx,
+          'rotate',
+          (original, subscribers) =>
+            function (angle) {
+              for (const { before } of subscribers) before?.(angle, this);
+              original.call(this, angle);
+              for (const { after } of subscribers) after?.(angle, this);
+            }
+        )
+      );
+    }
+    return rotatePatches.get(ctx)(handlers);
+  };
+
   // ---- features ----
   // each add-on registers itself here, the Options window switches them on and off
   // The build replaces the token with the version of the bundle (the source files show 'dev')
@@ -298,6 +386,8 @@
   //   isShown(element)                    on the screen, not hidden
   //   readJson, migrateKey                small localStorage helpers
   //   inMenu(), inDebrief()               the game's own screens
+  //   hookPush, hookIterator, hookRotate  watch Array push / array loops / canvas rotate; the
+  //                                       subscription returns the function that ends it
   //   register(id, label, start)          add an add-on; start() returns the function that stops it
   //   features, isEnabled, setEnabled, onChange   what the Options window shows and switches
   //   version, kind, shutdown             this copy of the add-ons
@@ -317,6 +407,9 @@
     speedCategory,
     inMenu,
     inDebrief,
+    hookPush,
+    hookIterator,
+    hookRotate,
     version: VERSION,
     kind: KIND,
     features,

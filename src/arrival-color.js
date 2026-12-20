@@ -1,6 +1,6 @@
 // Paint arriving aircraft pink on the radar
 window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
-  const { isAircraft, flows, readFlows } = window.twrAddons;
+  const { isAircraft, flows, readFlows, hookPush, hookRotate } = window.twrAddons;
 
   const COLOR = '#ff6ad5'; // arrival
   const MUTED = '#7d2f68'; // arrival that the game draws dimmed
@@ -59,22 +59,10 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
 
   // aircraft are caught when the game pushes them into a list;
   // this also hooks the ones already in that list
-  const originalPush = Array.prototype.push;
-  let active = true;
-  function patchedPush(...items) {
-    const result = originalPush.apply(this, items);
-    if (active) {
-      try {
-        if (items.some(isAircraft)) {
-          for (const a of this) if (isAircraft(a)) hook(a);
-        }
-      } catch {
-        // whatever the game pushes, our hook must not break its own push
-      }
-    }
-    return result;
-  }
-  Array.prototype.push = patchedPush;
+  const unhookPush = hookPush((list, items) => {
+    if (!items.some(isAircraft)) return;
+    for (const a of list) if (isAircraft(a)) hook(a);
+  });
 
   // ---- swap the colour ----
   const drawn = new Map(); // callsign -> arrival?, filled while drawing the icons
@@ -98,13 +86,12 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
 
   // remember the aircraft at rotate(): other scripts may read headings after it
   let drawing = null;
-  const originalRotate = ctx.rotate;
-  function patchedRotate(angle) {
-    drawing = lastRead;
-    lastRead = null;
-    originalRotate.call(this, angle);
-  }
-  ctx.rotate = patchedRotate;
+  const unhookRotate = hookRotate(ctx, {
+    before: () => {
+      drawing = lastRead;
+      lastRead = null;
+    }
+  });
 
   Object.defineProperty(ctx, 'fillStyle', {
     configurable: true,
@@ -145,12 +132,11 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
   const timer = setInterval(refresh, REFRESH_MS);
 
   return () => {
-    active = false;
     clearInterval(timer);
-    if (Array.prototype.push === patchedPush) Array.prototype.push = originalPush;
+    unhookPush();
+    unhookRotate();
     for (const ref of refs) if (ref.deref()) unhook(ref.deref());
     refs.clear();
-    if (ctx.rotate === patchedRotate) ctx.rotate = originalRotate;
     delete ctx.fillStyle;
     delete ctx.fillText;
   };

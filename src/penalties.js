@@ -1,6 +1,6 @@
 // Penalties sidebar
 window.twrAddons.register('penalties', 'Penalties sidebar', () => {
-  const { el, draggable, flows, readFlows, inMenu } = window.twrAddons;
+  const { el, draggable, flows, readFlows, inMenu, hookPush } = window.twrAddons;
 
   const Z_TOP = 2147483647;
   const VISIBLE = 5; // how many rows are visible, the rest can be scrolled
@@ -221,22 +221,15 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
     }
   };
 
-  const originalPush = Array.prototype.push;
-  let active = true;
-  function patchedPush(...items) {
-    const result = originalPush.apply(this, items);
-    if (active) {
-      for (let i = 0; i < items.length; i++) {
-        try {
-          inspect(items[i]);
-        } catch {
-          // an item of any shape may be pushed: one that cannot be read is skipped
-        }
+  const unhookPush = hookPush((array, items) => {
+    for (let i = 0; i < items.length; i++) {
+      try {
+        inspect(items[i]);
+      } catch {
+        // an item of any shape may be pushed: one that cannot be read is skipped
       }
     }
-    return result;
-  }
-  Array.prototype.push = patchedPush;
+  });
 
   // follows the bottom of the SCHEDULE window (which may still grow) until you drag it away
   let docked = true;
@@ -299,10 +292,9 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
   else document.addEventListener('DOMContentLoaded', mount, { once: true });
 
   return () => {
-    active = false;
+    unhookPush();
     sizes?.disconnect();
     window.removeEventListener('pointerdown', closeOutside, true);
-    if (Array.prototype.push === patchedPush) Array.prototype.push = originalPush;
     clearInterval(timer);
     box.remove();
   };

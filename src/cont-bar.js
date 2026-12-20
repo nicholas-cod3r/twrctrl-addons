@@ -1,6 +1,6 @@
 // Show a CONT bar in the strip once the arrival on the final has been taken over
 window.twrAddons.register('cont-bar', 'CONT bar', () => {
-  const { isAircraft, aircraftOfStrip, addStyle } = window.twrAddons;
+  const { isAircraft, aircraftOfStrip, addStyle, hookIterator } = window.twrAddons;
 
   const MARK_INTERVAL_MS = 200;
 
@@ -45,18 +45,20 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
   // for a moment, but only while there is a strip whose aircraft we do not know
   const candidates = new Set(); // weak references
   const seen = new WeakSet();
-  const proto = Array.prototype;
-  const originalIterator = proto[Symbol.iterator];
   // no for...of over an array in here: it would call this very function again
-  function watched() {
-    if (!seen.has(this) && this.length && isAircraft(this[0])) {
-      seen.add(this);
-      candidates.add(new WeakRef(this));
+  const collect = list => {
+    if (!seen.has(list) && list.length && isAircraft(list[0])) {
+      seen.add(list);
+      candidates.add(new WeakRef(list));
     }
-    return originalIterator.call(this);
-  }
+  };
+  let stopWatching = null;
+  const watch = () => {
+    stopWatching ??= hookIterator(collect);
+  };
   const unwatch = () => {
-    if (proto[Symbol.iterator] === watched) proto[Symbol.iterator] = originalIterator;
+    stopWatching?.();
+    stopWatching = null;
   };
 
   // a strip's data-i is the index of its aircraft in the game's list;
@@ -106,7 +108,7 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
         strip.dataset.cont = '1';
       }
     }
-    if (unknown) proto[Symbol.iterator] = watched;
+    if (unknown) watch();
   };
   const timer = setInterval(mark, MARK_INTERVAL_MS);
 

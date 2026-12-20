@@ -12,6 +12,7 @@
 
 const { isAircraft, aircraftOfStrip, el, addStyle, draggable } = window.twrAddons;
 const { readJson, speedCategory, findIcao, loadAirportFile, inMenu, inDebrief } = window.twrAddons;
+const { hookIterator } = window.twrAddons;
 
 const Z_TOP = 2147483647;
 const POS = 'twrAddons:last-departure:pos';
@@ -483,18 +484,20 @@ const startCore = () => {
   const candidates = new Set(); // weak references
   let seen = new WeakSet(); // renewed at each search, or a list missed once would never be
   // collected again
-  const proto = Array.prototype;
-  const originalIterator = proto[Symbol.iterator];
   // no for...of over an array in here: it would call this very function again
-  function watched() {
-    if (!seen.has(this) && this.length && isAircraft(this[0])) {
-      seen.add(this);
-      candidates.add(new WeakRef(this));
+  const collect = list => {
+    if (!seen.has(list) && list.length && isAircraft(list[0])) {
+      seen.add(list);
+      candidates.add(new WeakRef(list));
     }
-    return originalIterator.call(this);
-  }
+  };
+  let stopWatching = null;
+  const watch = () => {
+    stopWatching ??= hookIterator(collect);
+  };
   const unwatch = () => {
-    if (proto[Symbol.iterator] === watched) proto[Symbol.iterator] = originalIterator;
+    stopWatching?.();
+    stopWatching = null;
   };
   const search = () => {
     if (searching) return;
@@ -502,7 +505,7 @@ const startCore = () => {
     listRef = null;
     candidates.clear();
     seen = new WeakSet();
-    proto[Symbol.iterator] = watched;
+    watch();
     setTimeout(() => {
       unwatch();
       const best = pickGameList(candidates, [...document.querySelectorAll('.strip[data-cs]')]);
