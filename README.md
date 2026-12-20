@@ -16,7 +16,7 @@ Features:
 - **Save settings:** the airport and settings you last started with are restored the next time.
 - **Clock seconds:** the clock in the bottom right corner shows the seconds too. They follow the simulation time (rate changes included); they appear after the first minute change.
 - **Speed hotkey:** `F8` switches between normal and the fastest simulation rate.
-- **Addons window:** a gear button on the title screen (or `F9` any time) opens a window where each add-on can be switched on and off. The choice is saved in the browser.
+- **Addons window:** an ADDONS button on the title screen (or `F9` any time) opens a window where each add-on can be switched on and off. The choice is saved in the browser.
 
 ## Install
 

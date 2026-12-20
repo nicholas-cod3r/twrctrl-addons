@@ -1,28 +1,29 @@
-// Options window: a gear on the title screen (and F9 any time) opens a list of the add-ons to switch on and off
+// Options window: an ADDONS button on the title screen (and F9 any time) opens a list of the add-ons to switch on and off
 window.twrAddons.register('options', 'Options', () => {
   const { el, inMenu, features, isEnabled, setEnabled, onChange, version } = window.twrAddons;
 
   const ACCENT = '#4fd1a1';
 
-  // ---- gear button, only on the title screen (the one with the SELECT AIRPORT button) ----
-  const gear = el('button',
-    'position:fixed;top:12px;left:12px;z-index:2147483647;width:36px;height:36px;padding:0;cursor:pointer;' +
+  // ---- ADDONS button, only on the title screen (the one with the SELECT AIRPORT button) ----
+  const addonsBtn = el('button',
+    'position:fixed;top:12px;left:12px;z-index:2147483647;height:30px;padding:0 12px;cursor:pointer;' +
     'display:none;align-items:center;justify-content:center;border-radius:8px;' +
-    'background:rgba(0,0,0,.45);color:#cfd8d4;border:1px solid rgba(255,255,255,.25);font:22px/1 sans-serif');
-  gear.type = 'button';
-  gear.title = 'Addons (F9)';
-  gear.textContent = '\u2699';
-  gear.onmouseenter = () => { gear.style.color = ACCENT; gear.style.borderColor = ACCENT; };
-  gear.onmouseleave = () => { gear.style.color = '#cfd8d4'; gear.style.borderColor = 'rgba(255,255,255,.25)'; };
-  document.body.appendChild(gear);
+    'background:rgba(0,0,0,.45);color:#cfd8d4;border:1px solid rgba(255,255,255,.25);' +
+    'font:600 13px/1 sans-serif;letter-spacing:.08em');
+  addonsBtn.type = 'button';
+  addonsBtn.title = 'Addons (F9)';
+  addonsBtn.textContent = 'ADDONS';
+  addonsBtn.onmouseenter = () => { addonsBtn.style.color = ACCENT; addonsBtn.style.borderColor = ACCENT; };
+  addonsBtn.onmouseleave = () => { addonsBtn.style.color = '#cfd8d4'; addonsBtn.style.borderColor = 'rgba(255,255,255,.25)'; };
+  document.body.appendChild(addonsBtn);
 
   const onTitle = () => {
     const title = document.getElementById('startTitleView');
     return inMenu() && !!title && !title.hidden && getComputedStyle(title).display !== 'none';
   };
-  const showGear = () => { gear.style.display = onTitle() ? 'flex' : 'none'; };
-  showGear();
-  const timer = setInterval(showGear, 200);
+  const showButton = () => { addonsBtn.style.display = onTitle() ? 'flex' : 'none'; };
+  showButton();
+  const timer = setInterval(showButton, 200);
 
   // ---- the window ----
   const overlay = el('div',
@@ -66,7 +67,7 @@ window.twrAddons.register('options', 'Options', () => {
   const hide = () => { overlay.style.display = 'none'; };
   const toggle = () => (isOpen() ? hide() : open());
 
-  gear.onclick = toggle;
+  addonsBtn.onclick = toggle;
   close.onclick = hide;
   overlay.onpointerdown = e => { if (e.target === overlay) hide(); };
   // a feature registered later (or removed) shows up in the open window too
@@ -90,7 +91,7 @@ window.twrAddons.register('options', 'Options', () => {
     clearInterval(timer);
     unsubscribe();
     window.removeEventListener('keydown', onKey, true);
-    gear.remove();
+    addonsBtn.remove();
     overlay.remove();
   };
 });
