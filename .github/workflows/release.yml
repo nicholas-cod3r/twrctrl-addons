@@ -3,7 +3,8 @@
 # Violentmonkey installs and updates from (a release asset has no CORS headers, so Violentmonkey
 # cannot fetch it). The version is the number after the previous release
 # unless you type one in; it has to be higher than the previous release, because that is what
-# makes Violentmonkey download the update.
+# makes Violentmonkey download the update. The sources are linted and format-checked before the
+# build (npm run check), a release is not made from code that fails them.
 name: Release
 
 on:
@@ -52,6 +53,16 @@ jobs:
           fi
           echo "Releasing version $ver (previous: ${prev:-none})"
           echo "VERSION=$ver" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Lint and format check
+        run: |
+          npm ci
+          npm run check
 
       - name: Build
         shell: pwsh
