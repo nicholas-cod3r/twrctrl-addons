@@ -278,7 +278,7 @@ const startCore = () => {
     ty.className = 'ty';
     ty.dataset.spd = d.spd;
     const wk = el('span', '', d.wake);
-    wk.className = 'wk';
+    wk.className = d.wake === 'H' || d.wake === 'J' ? 'wk alert' : 'wk';   // the strip's own red for heavy/super
     const rp = el('span', '');
     rp.className = 'rp';
     rp.append(el('b', '', d.sid), el('b', '', rwy));
