@@ -22,3 +22,6 @@ desktop.ini
 .claude/settings.local.json
 CLAUDE.local.md
 .env
+
+# npm packages of the checks (npm ci)
+node_modules/

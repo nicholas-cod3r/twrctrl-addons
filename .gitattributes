@@ -1,0 +1,2 @@
+# the sources are LF everywhere (see .editorconfig and .prettierrc), also on Windows
+* text=auto eol=lf
