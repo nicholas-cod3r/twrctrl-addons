@@ -221,10 +221,15 @@ const startCore = () => {
     const tp = TYPES.get(p.type), tn = TYPES.get(n.type);
     const wp = String(tp?.wake || 'M').toUpperCase(), wn = String(tn?.wake || 'M').toUpperCase();
     const faster = (+tn?.spd || 0) - (+tp?.spd || 0);
-    let s = anav?.diverge(p, n) ? 60 : faster > 0 ? 120 + 60 * faster : faster <= -2 ? 60 : 120;
+    let s, why;
+    if (anav?.diverge(p, n)) { s = 60; why = 'SIDs diverge by 45° or more (' + (p.sid || '-') + ' / ' + (n.sid || '-') + ')'; }
+    else if (faster > 0) { s = 120 + 60 * faster; why = 'Faster speed group: +' + faster + ' (2 min + ' + faster + ' min)'; }
+    else if (faster <= -2) { s = 60; why = 'Slower by 2+ speed groups'; }
+    else { s = 120; why = 'Base separation (2 min)'; }
     const wake = wp === 'J' && wn !== 'J' ? 180 : wp === 'H' && (wn === 'M' || wn === 'L') ? 120 : wp === 'M' && wn === 'L' ? 120 : 0;
-    if (wake > 0 && wake >= s) s = wake;
-    return s;
+    const names = { J: 'Super', H: 'Heavy', M: 'Medium', L: 'Light' };
+    if (wake > 0 && wake >= s) { s = wake; why = 'Wake turbulence: ' + names[wp] + ' → ' + names[wn] + ' (' + wake / 60 + ' min)'; }
+    return { s, why };
   };
 
   // ---- take-offs ----
@@ -348,13 +353,13 @@ const startCore = () => {
       let rem = 0, title = 'Can take off now';
       if (prev) {
         const need = needS(prev, me);
-        rem = prev.t0 + need - t;
-        if (rem > 0) title = need + ' s after ' + prev.cs + ' took off';
+        rem = prev.t0 + need.s - t;
+        if (rem > 0) title = need.s + ' s after ' + prev.cs + ' took off\n' + need.why;
       }
       for (const c of pending.get(key) || []) {
         if (c === a) continue;
         const need = needS({ type: c.type, sid: c.sid?.id, rwy: String(c.depRwy) }, me);
-        if (need > rem) { rem = need; title = need + ' s after ' + c.cs + ' starts its take-off roll'; }
+        if (need.s > rem) { rem = need.s; title = need.s + ' s after ' + c.cs + ' starts its take-off roll\n' + need.why; }
       }
       waits.set(s.dataset.cs, {
         text: rem > 0 ? mmss(Math.ceil(rem)) : '',
