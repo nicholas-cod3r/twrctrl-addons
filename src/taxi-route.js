@@ -3,6 +3,12 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   const { isAircraft } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
+  const HEADING_EPSILON = 1e-9;
+  const TAXIWAY_RELOAD_MS = 3000;
+  const TAXIWAY_MAX_DIST = 3; // how close a route piece has to run to a taxiway
+  const TAXIWAY_MIN_ALIGNMENT = 0.94; // cos of the largest angle between the two
+  const MIN_NAMED_LENGTH = 10; // shorter matches are only junctions
+  const MIN_SCALE_DISTANCE = 20; // the aircraft measured for the scale are this far apart
 
   const canvas = document.getElementById('c');
   const ctx = canvas?.getContext('2d');
@@ -28,12 +34,16 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
             refs.add(new WeakRef(a));
           }
         }
-      } catch (e) {}
+      } catch {
+        // whatever the game pushes, our hook must not break its own push
+      }
     }
     return result;
   }
   Array.prototype.push = patchedPush;
 
+  // Arrays are filled with list[list.length] = x in this file, not with push(): push is patched
+  // (by the add-ons too), and a list built here must not go through those hooks.
   const aircraft = () => {
     const list = [];
     for (const ref of refs) {
@@ -47,22 +57,22 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   // ---- what the game draws in the current frame ----
   // Map position -> screen position is screen = world * scale + offset. The game keeps
   // these private, so they are measured from where the aircraft icons are drawn.
-  let frame = null;             // { list, points, selected }
+  let frame = null; // { list, points, selected }
   let scale = null;
-  const current = () => {
+  const currentFrame = () => {
     if (!frame) {
       frame = { list: aircraft(), points: new Map(), selected: null };
-      queueMicrotask(render);   // runs after the game has finished its frame
+      queueMicrotask(render); // runs after the game has finished its frame
     }
     return frame;
   };
 
   // an icon is drawn right after rotate(heading + 90°)
-  const rotate = ctx.rotate;
+  const originalRotate = ctx.rotate;
   function patchedRotate(angle) {
-    rotate.call(this, angle);
-    const f = current();
-    const match = f.list.filter(a => Math.abs(a.hdg + Math.PI / 2 - angle) < 1e-9);
+    originalRotate.call(this, angle);
+    const f = currentFrame();
+    const match = f.list.filter(a => Math.abs(a.hdg + Math.PI / 2 - angle) < HEADING_EPSILON);
     // skip if aircraft in different places have the same heading
     if (!match.length || match.some(a => a.x !== match[0].x || a.y !== match[0].y)) return;
     const m = this.getTransform();
@@ -72,12 +82,12 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   ctx.rotate = patchedRotate;
 
   // only the selected aircraft gets an opaque box behind its label
-  const fillRect = ctx.fillRect;
+  const originalFillRect = ctx.fillRect;
   ctx.fillRect = function (x, y, w, h) {
-    fillRect.call(this, x, y, w, h);
+    originalFillRect.call(this, x, y, w, h);
     const style = String(this.fillStyle).replace(/ /g, '');
     if (style !== 'rgba(4,8,6,0.88)' && style !== 'rgba(255,255,255,0.9)') return;
-    const f = current();
+    const f = currentFrame();
     f.selected = f.list.find(a => a._lab && a._lab.x === x && a._lab.y === y) || f.selected;
   };
 
@@ -88,8 +98,9 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   const pen = overlay.getContext('2d');
 
   // the game stops drawing the map in the other views, so the overlay is hidden there
-  const mapTab = [...document.querySelectorAll('[role=tab]')]
-    .find(t => t.textContent.trim().startsWith('AIRPORT'));
+  const mapTab = [...document.querySelectorAll('[role=tab]')].find(t =>
+    t.textContent.trim().startsWith('AIRPORT')
+  );
   const showOnMap = () => {
     overlay.style.display = mapTab?.getAttribute('aria-selected') === 'false' ? 'none' : '';
   };
@@ -99,21 +110,26 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
 
   // ---- taxiway names ----
   // taken from the airport file, converted to the coordinates the game uses for routes
-  let segments = [], names = new WeakMap(), loadedIcao = null;
+  let segments = [];
+  let names = new WeakMap();
+  let loadedIcao = null;
   const loadTaxiways = async () => {
-    const icao = document.title.match(/^[A-Z]{4}\b/)?.[0];   // not the "TWRC" of the menu title
+    const icao = document.title.match(/^[A-Z]{4}\b/)?.[0]; // not the "TWRC" of the menu title
     if (!icao || icao === loadedIcao) return;
     loadedIcao = icao;
     try {
-      const airport = (await window.listAirports()).find(a => String(a.icao).toUpperCase() === icao);
-      let res;
+      const airport = (await window.listAirports()).find(
+        a => String(a.icao).toUpperCase() === icao
+      );
+      let response;
       for (const file of [icao.toLowerCase() + '.aprt', icao + '.aprt']) {
-        res = await window.airportFetch(airport.dir, file);
-        if (res.ok) break;
+        response = await window.airportFetch(airport.dir, file);
+        if (response.ok) break;
       }
-      const data = await res.json();
+      const data = await response.json();
       const paths = data.paths.filter(p => p.kind === 'taxiway' && p.name);
-      const { shift } = window.airportProjectToPack(data, icao).metaObj;   // also applies the map rotation
+      // metaObj also applies the map rotation
+      const { shift } = window.airportProjectToPack(data, icao).metaObj;
       const world = id => [data.nodes[id].x - shift.x, -data.nodes[id].y - shift.y];
       const list = [];
       for (const p of paths) {
@@ -130,19 +146,36 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     }
   };
   loadTaxiways();
-  const timer = setInterval(loadTaxiways, 3000);
+  const timer = setInterval(loadTaxiways, TAXIWAY_RELOAD_MS);
 
   // the taxiway running along this piece of the route
   const nameAt = ([ax, ay], [px, py]) => {
-    const ux = px - ax, uy = py - ay, ul = Math.hypot(ux, uy);
-    let best = 3, name = null;
-    for (const [a, b, n] of segments) {
-      const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+    const routeDx = px - ax;
+    const routeDy = py - ay;
+    const routeLength = Math.hypot(routeDx, routeDy);
+    let best = TAXIWAY_MAX_DIST;
+    let name = null;
+    for (const [a, b, taxiwayName] of segments) {
+      const segDx = b[0] - a[0];
+      const segDy = b[1] - a[1];
+      const segLengthSq = segDx * segDx + segDy * segDy;
       // crossing taxiways are ignored: the direction has to match
-      if (!ul || !l2 || Math.abs(ux * vx + uy * vy) < .94 * ul * Math.sqrt(l2)) continue;
-      const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / l2));
-      const dist = Math.hypot(px - a[0] - t * vx, py - a[1] - t * vy);
-      if (dist < best) { best = dist; name = n; }
+      const alignment = Math.abs(routeDx * segDx + routeDy * segDy);
+      if (
+        !routeLength ||
+        !segLengthSq ||
+        alignment < TAXIWAY_MIN_ALIGNMENT * routeLength * Math.sqrt(segLengthSq)
+      )
+        continue;
+      const along = Math.max(
+        0,
+        Math.min(1, ((px - a[0]) * segDx + (py - a[1]) * segDy) / segLengthSq)
+      );
+      const dist = Math.hypot(px - a[0] - along * segDx, py - a[1] - along * segDy);
+      if (dist < best) {
+        best = dist;
+        name = taxiwayName;
+      }
     }
     return name;
   };
@@ -150,41 +183,62 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   // taxiways of the remaining route, in order
   const via = ({ pts, i: from }) => {
     if (!segments.length || !(pts?.length > 1)) return [];
-    if (!names.has(pts)) names.set(pts, pts.map((p, i) => i ? nameAt(pts[i - 1], p) : null));
+    if (!names.has(pts))
+      names.set(
+        pts,
+        pts.map((p, i) => (i ? nameAt(pts[i - 1], p) : null))
+      );
     const all = names.get(pts);
     const out = [];
-    let current = null, length = 0;
+    let currentName = null;
+    let length = 0;
     for (let i = from + 1; i < pts.length; i++) {
       if (!all[i]) continue;
-      if (all[i] !== current) { current = all[i]; length = 0; }
+      if (all[i] !== currentName) {
+        currentName = all[i];
+        length = 0;
+      }
       length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      // short matches are only junctions
-      if (length > 10 && out[out.length - 1] !== current) out[out.length] = current;
+      if (length > MIN_NAMED_LENGTH && out[out.length - 1] !== currentName) {
+        out[out.length] = currentName;
+      }
     }
     return out;
   };
 
   // HOLD makes the game drop the route, so the last one of each aircraft is kept here
-  const routes = new WeakMap();   // aircraft -> { pts, i, destRaw }
+  const routes = new WeakMap(); // aircraft -> { pts, i, destRaw }
   // holdResume is not always filled, the intent text tells about a HOLD too
-  const isHeld = a => !!(a.holdResume || a.intent === 'holding position') && (!a.pts || a.braking) && routes.has(a);
+  const isHeld = a =>
+    !!(a.holdResume || a.intent === 'holding position') && (!a.pts || a.braking) && routes.has(a);
 
   // the clearance as it would be typed into the command line, e.g. 01L Z D Y2 -ZQ
   const command = a => {
     const resume = a.holdResume;
-    const raw = (a.destRaw || resume?.dest?.raw || (isHeld(a) && routes.get(a).destRaw) || '').toUpperCase();
-    const dest = raw.replace(/^RWY /, '').replace(/^PUSHBACK /, 'PSHBK ')
+    const raw = (
+      a.destRaw ||
+      resume?.dest?.raw ||
+      (isHeld(a) && routes.get(a).destRaw) ||
+      ''
+    ).toUpperCase();
+    const dest = raw
+      .replace(/^RWY /, '')
+      .replace(/^PUSHBACK /, 'PSHBK ')
       .replace(/^LINE UP (\S+)$/, '$1 LINE UP');
     // -NAME is how "hold short of NAME" is typed
-    const holds = (resume?.holds?.map(h => h.label) || [a.stopLabel])
-      .filter(label => label && !raw.endsWith(label));
+    const holds = (resume?.holds?.map(h => h.label) || [a.stopLabel]).filter(
+      label => label && !raw.endsWith(label)
+    );
     // takeoff is only set once rolling; a clearance given earlier shows in lineup and in the intent
     const cleared = a.takeoff || a.lineup?.thenTakeoff || /cleared for takeoff/.test(a.intent);
     return [
       cleared ? (dest.replace(/ LINE UP$/, '') + ' CLRD TAKEOFF').trim() : dest,
-      ...via({ pts: (isHeld(a) ? routes.get(a) : a).pts, i: 0 }),   // from the start, not from the aircraft
+      // from the start, not from the aircraft
+      ...via({ pts: (isHeld(a) ? routes.get(a) : a).pts, i: 0 }),
       ...[...new Set(holds)].map(label => '-' + label)
-    ].filter(Boolean).join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
   };
 
   // drawn right under the label the game puts next to the aircraft
@@ -195,7 +249,8 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     pen.font = '600 10px Roboto, sans-serif';
     pen.textBaseline = 'top';
-    const x = a._lab.x, y = a._lab.y + a._lab.h;
+    const x = a._lab.x;
+    const y = a._lab.y + a._lab.h;
     pen.fillStyle = 'rgba(4,8,6,.88)';
     pen.fillRect(x, y, pen.measureText(text).width + 4, 14);
     pen.fillStyle = COLOR;
@@ -208,12 +263,16 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     if (!active) return;
 
     for (const a of all) {
-      if (a.pts?.length > 1 && !a.braking) routes.set(a, { pts: a.pts, i: a.i, destRaw: a.destRaw });
+      if (a.pts?.length > 1 && !a.braking)
+        routes.set(a, { pts: a.pts, i: a.i, destRaw: a.destRaw });
     }
 
-    const r = canvas.getBoundingClientRect();
+    const rect = canvas.getBoundingClientRect();
     Object.assign(overlay.style, {
-      left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px',
+      left: rect.left + 'px',
+      top: rect.top + 'px',
+      width: rect.width + 'px',
+      height: rect.height + 'px',
       zIndex: getComputedStyle(canvas).zIndex
     });
     if (overlay.width !== canvas.width) overlay.width = canvas.width;
@@ -229,7 +288,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     for (const a of list) {
       for (const b of list) {
         const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-        if (d > best && d > 20) {
+        if (d > best && d > MIN_SCALE_DISTANCE) {
           best = d;
           scale = (Math.abs(a.sx - b.sx) + Math.abs(a.sy - b.sy)) / d;
         }
@@ -251,7 +310,10 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
       let near = Infinity;
       for (let i = route.i; i < pts.length; i++) {
         const d = Math.hypot(pts[i][0] - selected.x, pts[i][1] - selected.y);
-        if (d < near) { near = d; next = i + 1; }
+        if (d < near) {
+          near = d;
+          next = i + 1;
+        }
       }
     }
     if (!(next < pts.length)) return;
@@ -259,10 +321,12 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     const toScreen = ([x, y]) => [(x - ref.x) * scale + ref.sx, (y - ref.y) * scale + ref.sy];
     const dpr = canvas.width / canvas.clientWidth;
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
-    pen.strokeStyle = pen.fillStyle = COLOR;
-    pen.globalAlpha = .8;
+    pen.strokeStyle = COLOR;
+    pen.fillStyle = COLOR;
+    pen.globalAlpha = 0.8;
     pen.lineWidth = 3;
-    pen.lineJoin = pen.lineCap = 'round';
+    pen.lineJoin = 'round';
+    pen.lineCap = 'round';
 
     pen.setLineDash(held ? [8, 8] : []);
     pen.beginPath();
@@ -282,7 +346,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     viewWatcher.disconnect();
     if (Array.prototype.push === patchedPush) Array.prototype.push = originalPush;
     // arrival-color.js wraps rotate too, so only our own wrapper is taken off
-    if (ctx.rotate === patchedRotate) ctx.rotate = rotate;
+    if (ctx.rotate === patchedRotate) ctx.rotate = originalRotate;
     delete ctx.fillRect;
     overlay.remove();
   };

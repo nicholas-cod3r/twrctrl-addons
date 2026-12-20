@@ -2,8 +2,10 @@
 window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
   const { isAircraft, flows, readFlows } = window.twrAddons;
 
-  const COLOR = '#ff6ad5';      // arrival
-  const MUTED = '#7d2f68';      // arrival that the game draws dimmed
+  const COLOR = '#ff6ad5'; // arrival
+  const MUTED = '#7d2f68'; // arrival that the game draws dimmed
+  const REFRESH_MS = 500;
+  const FACING_MIN_COS = 0.99999;
 
   const canvas = document.getElementById('c');
   const ctx = canvas?.getContext('2d');
@@ -13,34 +15,46 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
   }
 
   // ---- arrival / departure ----
-  const isArrival = ac => {
-    const flow = flows.get(ac.cs) || ac.schedFlow;
+  const isArrival = aircraft => {
+    const flow = flows.get(aircraft.cs) || aircraft.schedFlow;
     if (flow) return flow === 'arr';
-    return !!(ac.landing || ac.arrivedFlight);
+    return !!(aircraft.landing || aircraft.arrivedFlight);
   };
 
   // ---- which aircraft is being drawn ----
   // The game calls rotate(aircraft.hdg + 90°), then sets fillStyle, so we watch reads of hdg.
-  let last = null;
+  let lastRead = null;
   // the game makes many short-lived copies of aircraft, so only weak references are kept
   const hooked = new WeakSet();
   const refs = new Set();
-  const hook = ac => {
-    if (hooked.has(ac) || !Object.getOwnPropertyDescriptor(ac, 'hdg')?.writable) return;
-    let hdg = ac.hdg;
-    Object.defineProperty(ac, 'hdg', {
+  const hook = aircraft => {
+    if (hooked.has(aircraft) || !Object.getOwnPropertyDescriptor(aircraft, 'hdg')?.writable) {
+      return;
+    }
+    let hdg = aircraft.hdg;
+    Object.defineProperty(aircraft, 'hdg', {
       configurable: true,
       enumerable: true,
-      get: () => { last = ac; return hdg; },
-      set: v => { hdg = v; }
+      get: () => {
+        lastRead = aircraft;
+        return hdg;
+      },
+      set: value => {
+        hdg = value;
+      }
     });
-    hooked.add(ac);
-    refs.add(new WeakRef(ac));
+    hooked.add(aircraft);
+    refs.add(new WeakRef(aircraft));
   };
-  const unhook = ac => {
-    const value = ac.hdg;
-    Object.defineProperty(ac, 'hdg', { configurable: true, enumerable: true, writable: true, value });
-    hooked.delete(ac);
+  const unhook = aircraft => {
+    const value = aircraft.hdg;
+    Object.defineProperty(aircraft, 'hdg', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value
+    });
+    hooked.delete(aircraft);
   };
 
   // aircraft are caught when the game pushes them into a list;
@@ -51,68 +65,75 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
     const result = originalPush.apply(this, items);
     if (active) {
       try {
-        if (items.some(isAircraft)) for (const a of this) if (isAircraft(a)) hook(a);
-      } catch (e) {}
+        if (items.some(isAircraft)) {
+          for (const a of this) if (isAircraft(a)) hook(a);
+        }
+      } catch {
+        // whatever the game pushes, our hook must not break its own push
+      }
     }
     return result;
   }
   Array.prototype.push = patchedPush;
 
   // ---- swap the colour ----
-  const drawn = new Map();      // callsign -> arrival?, filled while drawing the icons
-  const fill = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'fillStyle');
-  let ac = '', acMute = '';
+  const drawn = new Map(); // callsign -> arrival?, filled while drawing the icons
+  const originalFillStyle = Object.getOwnPropertyDescriptor(
+    CanvasRenderingContext2D.prototype,
+    'fillStyle'
+  );
+  let aircraftColor = '';
+  let aircraftMutedColor = '';
   const readColors = () => {
     const css = getComputedStyle(document.documentElement);
-    ac = css.getPropertyValue('--ac').trim();
-    acMute = css.getPropertyValue('--ac-mute').trim();
+    aircraftColor = css.getPropertyValue('--ac').trim();
+    aircraftMutedColor = css.getPropertyValue('--ac-mute').trim();
   };
 
   // recolour only if the canvas is actually rotated to this aircraft's heading
-  const facing = a => {
+  const facing = aircraft => {
     const m = ctx.getTransform();
-    return Math.cos(Math.atan2(m.b, m.a) - a.hdg - Math.PI / 2) > 0.99999;
+    return Math.cos(Math.atan2(m.b, m.a) - aircraft.hdg - Math.PI / 2) > FACING_MIN_COS;
   };
 
   // remember the aircraft at rotate(): other scripts may read headings after it
   let drawing = null;
-  const rotate = ctx.rotate;
+  const originalRotate = ctx.rotate;
   function patchedRotate(angle) {
-    drawing = last;
-    last = null;
-    rotate.call(this, angle);
+    drawing = lastRead;
+    lastRead = null;
+    originalRotate.call(this, angle);
   }
   ctx.rotate = patchedRotate;
 
   Object.defineProperty(ctx, 'fillStyle', {
     configurable: true,
-    get: () => fill.get.call(ctx),
+    get: () => originalFillStyle.get.call(ctx),
     set: value => {
       const plane = drawing;
-      if (plane && (value === ac || value === acMute)) {
-        const match = facing(plane);
-        if (match) {
+      if (plane && (value === aircraftColor || value === aircraftMutedColor)) {
+        if (facing(plane)) {
           const arrival = isArrival(plane);
-          drawn.set(plane.cs, arrival);   // the label is drawn after the icon
-          if (arrival) value = value === ac ? COLOR : MUTED;
+          drawn.set(plane.cs, arrival); // the label is drawn after the icon
+          if (arrival) value = value === aircraftColor ? COLOR : MUTED;
         }
       }
       drawing = null;
-      fill.set.call(ctx, value);
+      originalFillStyle.set.call(ctx, value);
     }
   });
 
   // ---- callsign next to the aircraft ----
-  const drawText = CanvasRenderingContext2D.prototype.fillText;
+  const originalFillText = CanvasRenderingContext2D.prototype.fillText;
   ctx.fillText = (text, ...rest) => {
-    const before = fill.get.call(ctx);
+    const before = originalFillStyle.get.call(ctx);
     // the selected label keeps its own white (dark theme) or black (light theme)
     if (before === '#ffffff' || before === '#000000' || !drawn.get(text)) {
-      return drawText.call(ctx, text, ...rest);
+      return originalFillText.call(ctx, text, ...rest);
     }
-    fill.set.call(ctx, before === ac || before === COLOR ? COLOR : MUTED);
-    drawText.call(ctx, text, ...rest);
-    fill.set.call(ctx, before);
+    originalFillStyle.set.call(ctx, before === aircraftColor || before === COLOR ? COLOR : MUTED);
+    originalFillText.call(ctx, text, ...rest);
+    originalFillStyle.set.call(ctx, before);
   };
 
   const refresh = () => {
@@ -121,7 +142,7 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
     for (const ref of refs) if (!ref.deref()) refs.delete(ref);
   };
   refresh();
-  const timer = setInterval(refresh, 500);
+  const timer = setInterval(refresh, REFRESH_MS);
 
   return () => {
     active = false;
@@ -129,7 +150,7 @@ window.twrAddons.register('arrival-color', 'Arrivals in pink', () => {
     if (Array.prototype.push === patchedPush) Array.prototype.push = originalPush;
     for (const ref of refs) if (ref.deref()) unhook(ref.deref());
     refs.clear();
-    if (ctx.rotate === patchedRotate) ctx.rotate = rotate;
+    if (ctx.rotate === patchedRotate) ctx.rotate = originalRotate;
     delete ctx.fillStyle;
     delete ctx.fillText;
   };
