@@ -1,6 +1,6 @@
 // Runway direction selector on the Select Airport screen, per airport
 window.twrAddons.register('runway-select', 'Runway direction selector', () => {
-  const { el, migrateKey } = window.twrAddons;
+  const { el, migrateKey, readJson, loadAirportFile } = window.twrAddons;
 
   const KEY = 'twrAddons:runway-select:dir:'; // + ICAO
   const LAST = 'twrAddons:runway-select:lastStart';
@@ -192,19 +192,11 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
       cache.set(
         icao,
         (async () => {
-          const airport = (await window.listAirports()).find(
-            a => String(a.icao).toUpperCase() === icao
-          );
-          if (!airport) return [];
-          for (const file of [icao + '.anav', icao.toLowerCase() + '.anav']) {
-            const response = await originalFetch(airport.dir, file);
-            if (response.ok) {
-              const configs = (await response.json()).ops?.configs || [];
-              configsByIcao.set(icao, configs);
-              return configs;
-            }
-          }
-          return [];
+          const response = await loadAirportFile(icao, 'anav', originalFetch);
+          if (!response) return [];
+          const configs = (await response.json()).ops?.configs || [];
+          configsByIcao.set(icao, configs);
+          return configs;
         })().catch(e => {
           cache.delete(icao);
           console.warn('runway-select: airport data could not be loaded', e);
@@ -297,12 +289,7 @@ window.twrAddons.register('runway-select', 'Runway direction selector', () => {
   startButtons.forEach(b => b.addEventListener('click', save, true));
 
   // restore once, as soon as the airport list is visible
-  let savedStart = null;
-  try {
-    savedStart = JSON.parse(localStorage.getItem(LAST));
-  } catch {
-    // a broken saved value counts as no saved value
-  }
+  const savedStart = readJson(LAST, null);
   let restoreTimer = null;
   const restore = () => {
     const items = [...document.querySelectorAll('#startAirports .start-ap')];

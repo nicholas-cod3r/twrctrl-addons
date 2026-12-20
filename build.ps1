@@ -60,7 +60,8 @@ $parts = foreach ($script in $scripts) {
     "// ===== $script =====`n${guard}try {`n$code`n} catch (e) { console.error('$($script -replace '\.js$'):', e); }"
 }
 
-$out = (((@($header) + $parts) -join "`n`n") -replace "`r`n", "`n") + "`n"
+# strict mode for the whole bundle (the directive has to come first, after the header comment)
+$out = (((@($header, "'use strict';") + $parts) -join "`n`n") -replace "`r`n", "`n") + "`n"
 
 $dist = Join-Path $PSScriptRoot 'dist'
 [void](New-Item -ItemType Directory -Force $dist)

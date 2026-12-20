@@ -1,14 +1,14 @@
 // A click on the callsign in the radio window selects that aircraft,
 // like a click on the map or its strip
 window.twrAddons.register('chat-select', 'Select aircraft from radio chat', () => {
-  const css = document.createElement('style');
-  css.textContent = `
+  const { addStyle } = window.twrAddons;
+
+  const css = addStyle(`
     #chatLog .chat-line.in .dir { cursor: pointer; border-radius: 2px }
     #chatLog .chat-line.in .dir:hover {
       background: rgba(255, 255, 255, .18);
       box-shadow: 0 0 0 2px rgba(255, 255, 255, .18);
-    }`;
-  document.head.appendChild(css);
+    }`);
 
   const select = callsign => {
     // the strip's own click is what selects the aircraft in the game

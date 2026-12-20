@@ -1,12 +1,11 @@
 // Show a CONT bar in the strip once the arrival on the final has been taken over
 window.twrAddons.register('cont-bar', 'CONT bar', () => {
-  const { isAircraft } = window.twrAddons;
+  const { isAircraft, aircraftOfStrip, addStyle } = window.twrAddons;
 
   const MARK_INTERVAL_MS = 200;
 
   // looks and moves like the game's own CLRD bar, in grey instead of green
-  const css = document.createElement('style');
-  css.textContent = `
+  const css = addStyle(`
     .strip[data-cont] { padding-right: 1.4em }
     .twr-cont {
       position: absolute;
@@ -40,8 +39,7 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
     }
     .strips-col.ovs-on .twr-cont { right: 5px }
     .strips-col.ovs-on .strip[data-cont] { padding-right: calc(1.4em + 5px) }
-    @keyframes twr-cont { from { transform: translateX(100%) } }`;
-  document.head.appendChild(css);
+    @keyframes twr-cont { from { transform: translateX(100%) } }`);
 
   // the game loops over its aircraft list all the time: to catch it we watch the loops
   // for a moment, but only while there is a strip whose aircraft we do not know
@@ -72,12 +70,8 @@ window.twrAddons.register('cont-bar', 'CONT bar', () => {
         candidates.delete(ref);
         continue;
       }
-      const aircraft = list[+strip.dataset.i];
-      if (
-        list.length > size &&
-        aircraft &&
-        String(aircraft.cs).toUpperCase() === strip.dataset.cs
-      ) {
+      const aircraft = aircraftOfStrip(list, strip);
+      if (list.length > size && aircraft) {
         found = aircraft;
         size = list.length;
       }

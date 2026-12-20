@@ -1,6 +1,6 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
 window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
-  const { isAircraft } = window.twrAddons;
+  const { isAircraft, findIcao, loadAirportFile } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
   const HEADING_EPSILON = 1e-9;
@@ -44,7 +44,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
 
   // Arrays are filled with list[list.length] = x in this file, not with push(): push is patched
   // (by the add-ons too), and a list built here must not go through those hooks.
-  const aircraft = () => {
+  const liveAircraft = () => {
     const list = [];
     for (const ref of refs) {
       const a = ref.deref();
@@ -61,7 +61,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   let scale = null;
   const currentFrame = () => {
     if (!frame) {
-      frame = { list: aircraft(), points: new Map(), selected: null };
+      frame = { list: liveAircraft(), points: new Map(), selected: null };
       queueMicrotask(render); // runs after the game has finished its frame
     }
     return frame;
@@ -114,18 +114,12 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   let names = new WeakMap();
   let loadedIcao = null;
   const loadTaxiways = async () => {
-    const icao = document.title.match(/^[A-Z]{4}\b/)?.[0]; // not the "TWRC" of the menu title
+    const icao = findIcao();
     if (!icao || icao === loadedIcao) return;
     loadedIcao = icao;
     try {
-      const airport = (await window.listAirports()).find(
-        a => String(a.icao).toUpperCase() === icao
-      );
-      let response;
-      for (const file of [icao.toLowerCase() + '.aprt', icao + '.aprt']) {
-        response = await window.airportFetch(airport.dir, file);
-        if (response.ok) break;
-      }
+      const response = await loadAirportFile(icao, 'aprt');
+      if (!response) throw new Error('the airport file is not there');
       const data = await response.json();
       const paths = data.paths.filter(p => p.kind === 'taxiway' && p.name);
       // metaObj also applies the map rotation
@@ -257,16 +251,17 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     pen.fillText(text, x + 2, y + 2);
   };
 
-  function render() {
-    const { list: all, points, selected } = frame;
-    frame = null;
-    if (!active) return;
-
-    for (const a of all) {
-      if (a.pts?.length > 1 && !a.braking)
+  // the routes are kept while the game has them
+  const rememberRoutes = list => {
+    for (const a of list) {
+      if (a.pts?.length > 1 && !a.braking) {
         routes.set(a, { pts: a.pts, i: a.i, destRaw: a.destRaw });
+      }
     }
+  };
 
+  // the overlay lies over the map canvas, and is cleared for the new frame
+  const resetOverlay = () => {
     const rect = canvas.getBoundingClientRect();
     Object.assign(overlay.style, {
       left: rect.left + 'px',
@@ -280,13 +275,13 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, overlay.width, overlay.height);
     pen.globalAlpha = 1;
-    if (selected) drawCommand(selected);
+  };
 
-    // scale: from the two measured aircraft that are the farthest apart
-    const list = [...points.values()];
+  // scale: from the two measured aircraft that are the farthest apart
+  const measureScale = measured => {
     let best = 0;
-    for (const a of list) {
-      for (const b of list) {
+    for (const a of measured) {
+      for (const b of measured) {
         const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
         if (d > best && d > MIN_SCALE_DISTANCE) {
           best = d;
@@ -294,30 +289,26 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
         }
       }
     }
+  };
 
-    const ref = selected && (points.get(selected.cs) || list[0]);
-    if (!ref || !scale || selected.airborne) return;
-
-    // held: stopped or stopping with a route that RESUME will continue
-    const held = isHeld(selected);
-    const route = held ? routes.get(selected) : selected;
-    const { pts } = route;
-    if (!(pts?.length > 1)) return;
-
+  // the point of the route the aircraft is heading for
+  const nextRoutePoint = (route, aircraft, held) => {
     let next = route.i + 1;
     if (held) {
       // the aircraft has rolled on since the route was saved: find the closest point
       let near = Infinity;
-      for (let i = route.i; i < pts.length; i++) {
-        const d = Math.hypot(pts[i][0] - selected.x, pts[i][1] - selected.y);
+      for (let i = route.i; i < route.pts.length; i++) {
+        const d = Math.hypot(route.pts[i][0] - aircraft.x, route.pts[i][1] - aircraft.y);
         if (d < near) {
           near = d;
           next = i + 1;
         }
       }
     }
-    if (!(next < pts.length)) return;
+    return next;
+  };
 
+  const drawRoute = ({ aircraft, ref, pts, next, held }) => {
     const toScreen = ([x, y]) => [(x - ref.x) * scale + ref.sx, (y - ref.y) * scale + ref.sy];
     const dpr = canvas.width / canvas.clientWidth;
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -330,7 +321,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
 
     pen.setLineDash(held ? [8, 8] : []);
     pen.beginPath();
-    pen.moveTo(...toScreen([selected.x, selected.y]));
+    pen.moveTo(...toScreen([aircraft.x, aircraft.y]));
     for (let i = next; i < pts.length; i++) pen.lineTo(...toScreen(pts[i]));
     pen.stroke();
 
@@ -338,6 +329,32 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     pen.beginPath();
     pen.arc(...toScreen(pts[pts.length - 1]), 5, 0, 2 * Math.PI);
     pen.fill();
+  };
+
+  function render() {
+    const { list: all, points, selected } = frame;
+    frame = null;
+    if (!active) return;
+
+    rememberRoutes(all);
+    resetOverlay();
+    if (selected) drawCommand(selected);
+
+    const measured = [...points.values()];
+    measureScale(measured);
+
+    const ref = selected && (points.get(selected.cs) || measured[0]);
+    if (!ref || !scale || selected.airborne) return;
+
+    // held: stopped or stopping with a route that RESUME will continue
+    const held = isHeld(selected);
+    const route = held ? routes.get(selected) : selected;
+    const { pts } = route;
+    if (!(pts?.length > 1)) return;
+
+    const next = nextRoutePoint(route, selected, held);
+    if (!(next < pts.length)) return;
+    drawRoute({ aircraft: selected, ref, pts, next, held });
   }
 
   return () => {

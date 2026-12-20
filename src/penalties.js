@@ -1,6 +1,6 @@
 // Penalties sidebar
 window.twrAddons.register('penalties', 'Penalties sidebar', () => {
-  const { el, draggable, flows, readFlows } = window.twrAddons;
+  const { el, draggable, flows, readFlows, inMenu } = window.twrAddons;
 
   const Z_TOP = 2147483647;
   const VISIBLE = 5; // how many rows are visible, the rest can be scrolled
@@ -10,6 +10,8 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
   const SLIDE_MS = 120;
   const POLL_MS = 1000;
   const DOCK_GAP_PX = 8;
+  const FLOW_COLORS = { ARR: '#1d5f99', DEP: '#8a5a00' }; // the tag of a row
+  const OTHER_FLOW_COLOR = '#555'; // e.g. ARR/DEP
 
   // a single sidebar: only the narrow tab when closed, tab and content when open
   const box = el(
@@ -122,7 +124,7 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
     row.append(el('span', 'opacity:.7;margin-right:6px', time));
     const tag = flowTag(callsign, flow);
     if (tag) {
-      const background = tag === 'ARR' ? '#1d5f99' : tag === 'DEP' ? '#8a5a00' : '#555';
+      const background = FLOW_COLORS[tag] ?? OTHER_FLOW_COLOR;
       row.append(
         el(
           'span',
@@ -288,7 +290,7 @@ window.twrAddons.register('penalties', 'Penalties sidebar', () => {
     dockUnderSchedule();
     // hidden in the main menu; meanwhile we collect ARR / DEP data
     timer = setInterval(() => {
-      box.style.display = document.body.classList.contains('menu-open') ? 'none' : 'flex';
+      box.style.display = inMenu() ? 'none' : 'flex';
       dockUnderSchedule();
       readFlows();
     }, POLL_MS);

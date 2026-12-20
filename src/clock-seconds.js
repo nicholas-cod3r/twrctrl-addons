@@ -3,6 +3,8 @@
 // (t moves in steps of about a second, the part not yet added is in acc), it runs with the
 // simulation (rate changes, pause), so the seconds are: (t - t at the last minute change) mod 60.
 window.twrAddons.register('clock-seconds', 'Clock seconds', () => {
+  const { addStyle } = window.twrAddons;
+
   const TICK_MS = 100;
 
   let minute = null; // "HH:MM" last seen
@@ -45,12 +47,10 @@ window.twrAddons.register('clock-seconds', 'Clock seconds', () => {
 
   // The longer text must not be squeezed under the date (with the rate button) in a narrow window:
   // the row does not shrink, and the text takes less room (no letter spacing) to fit in the header.
-  const style = document.createElement('style');
-  style.textContent = `
+  const style = addStyle(`
     .wx-clock-row, #wxClock { flex-shrink: 0 !important }
     .wx-clock-row { gap: 3px !important }
-    #wxClock { letter-spacing: 0 !important; font-variant-numeric: tabular-nums }`;
-  document.head.appendChild(style);
+    #wxClock { letter-spacing: 0 !important; font-variant-numeric: tabular-nums }`);
 
   const timer = setInterval(tick, TICK_MS);
   // the game rewrites the clock at every minute: the seconds are put back right after it

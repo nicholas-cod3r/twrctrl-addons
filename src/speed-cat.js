@@ -1,6 +1,6 @@
 // Show aircraft speed category in strip
 window.twrAddons.register('speed-cat', 'Speed category', () => {
-  const { speedCategory } = window.twrAddons;
+  const { speedCategory, addStyle } = window.twrAddons;
 
   const RETRY_LOADING_MS = 500;
   const RETRY_EMPTY_LIST_MS = 5000;
@@ -8,8 +8,7 @@ window.twrAddons.register('speed-cat', 'Speed category', () => {
   const categoryByCode = new Map(); // ICAO code -> category
   let active = true;
 
-  const css = document.createElement('style');
-  css.textContent = `
+  const css = addStyle(`
     .strip .ty[data-spd]::after {
       content: attr(data-spd);
       display: inline-block;
@@ -19,7 +18,7 @@ window.twrAddons.register('speed-cat', 'Speed category', () => {
       background: #ffd400;
       color: #000;
       font-weight: bold;
-    }`;
+    }`);
 
   // we only write an attribute, the strip's structure is left alone
   const mark = () => {
@@ -50,7 +49,6 @@ window.twrAddons.register('speed-cat', 'Speed category', () => {
       timer = setTimeout(start, RETRY_EMPTY_LIST_MS);
       return;
     }
-    document.head.appendChild(css);
     watcher.observe(document.body, { childList: true, subtree: true, characterData: true });
     mark();
   };

@@ -1,7 +1,8 @@
 // Options window: an ADDONS button on the title screen (and F9 any time) opens a list of the
 // add-ons to switch on and off
 window.twrAddons.register('options', 'Options', () => {
-  const { el, inMenu, features, isEnabled, setEnabled, onChange, version } = window.twrAddons;
+  const { el, inMenu, isShown, features, isEnabled, setEnabled, onChange, version } =
+    window.twrAddons;
 
   const Z_TOP = 2147483647;
   const ACCENT = '#4fd1a1';
@@ -21,20 +22,15 @@ window.twrAddons.register('options', 'Options', () => {
   addonsButton.type = 'button';
   addonsButton.title = 'Addons (F9)';
   addonsButton.textContent = 'ADDONS';
-  addonsButton.onmouseenter = () => {
-    addonsButton.style.color = ACCENT;
-    addonsButton.style.borderColor = ACCENT;
+  const setHover = hovered => {
+    addonsButton.style.color = hovered ? ACCENT : BUTTON_COLOR;
+    addonsButton.style.borderColor = hovered ? ACCENT : BUTTON_BORDER;
   };
-  addonsButton.onmouseleave = () => {
-    addonsButton.style.color = BUTTON_COLOR;
-    addonsButton.style.borderColor = BUTTON_BORDER;
-  };
+  addonsButton.onmouseenter = () => setHover(true);
+  addonsButton.onmouseleave = () => setHover(false);
   document.body.appendChild(addonsButton);
 
-  const onTitle = () => {
-    const title = document.getElementById('startTitleView');
-    return inMenu() && !!title && !title.hidden && getComputedStyle(title).display !== 'none';
-  };
+  const onTitle = () => inMenu() && isShown(document.getElementById('startTitleView'));
   const showButton = () => {
     addonsButton.style.display = onTitle() ? 'flex' : 'none';
   };

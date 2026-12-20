@@ -118,6 +118,37 @@
     };
   };
 
+  /**
+   * Adds a stylesheet to the page. Remove the returned element to take it off again.
+   * @param {string} css
+   * @returns {HTMLStyleElement}
+   */
+  const addStyle = css => {
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.appendChild(style);
+    return style;
+  };
+
+  // is the element on the screen (not hidden by the hidden attribute or by display: none)?
+  const isShown = element =>
+    !!element && !element.hidden && getComputedStyle(element).display !== 'none';
+
+  /**
+   * A value saved as JSON in localStorage; the fallback if there is none or it cannot be read.
+   * @param {string} key
+   * @param {*} fallback
+   */
+  const readJson = (key, fallback) => {
+    const text = localStorage.getItem(key);
+    if (text === null) return fallback;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return fallback;
+    }
+  };
+
   // a setting saved under an old key is moved to the new one
   const migrateKey = (from, to) => {
     const value = localStorage.getItem(from);
@@ -126,27 +157,54 @@
     localStorage.removeItem(from);
   };
 
+  // ---- the game's data ----
+
   // speed category from the game's own type data: engine and cruise speed (the same as the game's
   // departure separation uses; a turbofan without a cruise speed counts as the fastest group
   // there too)
-  const speedCategory = t =>
-    t.engine === 'Turbofan'
-      ? t.vCrz > 0 && t.vCrz < 200
-        ? '2'
-        : '3'
-      : t.vCrz >= 250
-        ? '2'
-        : t.vCrz >= 195
-          ? '1'
-          : '0';
+  const speedCategory = type => {
+    if (type.engine === 'Turbofan') return type.vCrz > 0 && type.vCrz < 200 ? '2' : '3';
+    if (type.vCrz >= 250) return '2';
+    if (type.vCrz >= 195) return '1';
+    return '0';
+  };
+
+  // the aircraft a strip belongs to: a strip's data-i is the index of its aircraft in the game's
+  // list, undefined if that is not the strip's aircraft (the list is not the game's own, or it
+  // has changed since)
+  const aircraftOfStrip = (list, strip) => {
+    const aircraft = list[+strip.dataset.i];
+    return aircraft && String(aircraft.cs).toUpperCase() === strip.dataset.cs
+      ? aircraft
+      : undefined;
+  };
+
+  // ICAO code of the airport being played, from the page title ("EDDF - TWRCTRL"); nothing in the
+  // menu (its title starts with the "TWRC" of the game's name)
+  const findIcao = () => document.title.match(/^[A-Z]{4}\b/)?.[0];
+
+  /**
+   * Loads a file of the airport (e.g. ext 'anav' or 'aprt') the way the game does. The file name
+   * is the ICAO code in lower or in upper case.
+   * @param {string} icao
+   * @param {string} ext
+   * @param {Function} [fetchFile]  the game's airportFetch by default
+   * @returns {Promise<Response|null>}  null if the airport or the file is not there
+   */
+  const loadAirportFile = async (icao, ext, fetchFile = window.airportFetch) => {
+    const airport = (await window.listAirports()).find(a => String(a.icao).toUpperCase() === icao);
+    if (!airport) return null;
+    for (const name of [icao.toLowerCase(), icao]) {
+      const response = await fetchFile(airport.dir, name + '.' + ext);
+      if (response.ok) return response;
+    }
+    return null;
+  };
 
   // the game's own screens: the start menu, and the debrief at the end of a session. The add-ons
   // that float over the game are hidden there, and come back when the next session starts.
   const inMenu = () => document.body.classList.contains('menu-open');
-  const inDebrief = () => {
-    const debrief = document.getElementById('debrief');
-    return !!debrief && !debrief.hidden && getComputedStyle(debrief).display !== 'none';
-  };
+  const inDebrief = () => isShown(document.getElementById('debrief'));
 
   // ---- features ----
   // each add-on registers itself here, the Options window switches them on and off
@@ -155,12 +213,8 @@
   const OPTIONS = 'twrAddons:options'; // { "<feature id>": false, ... }, only the switched off ones
 
   const readOff = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(OPTIONS));
-      return saved && typeof saved === 'object' ? saved : {};
-    } catch {
-      return {};
-    }
+    const saved = readJson(OPTIONS, null);
+    return saved && typeof saved === 'object' ? saved : {};
   };
   const isEnabled = id => readOff()[id] !== false; // a feature without a saved choice is on
 
@@ -237,18 +291,28 @@
 
   // The API the other scripts of the bundle use (window.twrAddons):
   //   isAircraft(x), speedCategory(type)  the game's aircraft objects and type data
+  //   aircraftOfStrip(list, strip)        the aircraft of a strip in the game's list
+  //   findIcao(), loadAirportFile(...)    the airport being played and its files
   //   flows, readFlows()                  callsign -> 'arr' | 'dep', from the SCHEDULE window
-  //   el, draggable, migrateKey           small DOM and storage helpers
+  //   el, addStyle, draggable             small DOM helpers
+  //   isShown(element)                    on the screen, not hidden
+  //   readJson, migrateKey                small localStorage helpers
   //   inMenu(), inDebrief()               the game's own screens
   //   register(id, label, start)          add an add-on; start() returns the function that stops it
   //   features, isEnabled, setEnabled, onChange   what the Options window shows and switches
   //   version, kind, shutdown             this copy of the add-ons
   const api = {
     isAircraft,
+    aircraftOfStrip,
+    findIcao,
+    loadAirportFile,
     flows,
     readFlows,
     el,
+    addStyle,
     draggable,
+    isShown,
+    readJson,
     migrateKey,
     speedCategory,
     inMenu,
