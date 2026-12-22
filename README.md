@@ -2,22 +2,40 @@
 
 Unofficial add-on for [twrctrl.com](https://twrctrl.com/), the air traffic control tower game. The add-on puts more information on the screen and makes a few things quicker to do while you play.
 
-Features:
+## What it changes
 
-- **Show arrivals with different color on the map:** arriving aircraft are painted pink.
-- **Taxi route:** the remaining route of the selected aircraft is drawn on the map.
-- **Given command:** the command you have given to the selected aircraft is shown on the map too.
-- **Speed category:** each aircraft strip shows the speed category of the aircraft.
-- **Introduce `CONT` bar:** appears on the strip once you have answered an arrival on the final.
-- **Select aircraft from radio chat:** click the callsign of a pilot's call in the RADIO window to select that aircraft, like a click on its strip or on the map. The command line is ready for the command.
-- **Last departure:** a small draggable box shows the last aircraft that started its take-off roll on each runway: callsign, type, speed and wake category, SID and the time since the roll began (the departure separation counts from there). A newer take-off replaces it, it goes away after 5 minutes, or earlier with its X. Drag it anywhere; a double click puts it back to its place.
-- **Departure wait on the strip:** the strip of each taxiing or waiting departure shows how long it would have to wait if it took off next, or a green dot when it can go now. It follows the game's own departure separation rule: speed groups, wake category and SIDs that part by 45° or more.
-- **Penalties sidebar:** the penalties you have received, in one list. It tells you more than the game does: it also names the flight each problem happened with.
-- **Runway direction selector:** pick any runway setup you want for each airport on the Select Airport screen. The game itself offers a random option only.
-- **Save settings:** the airport and settings you last started with are restored the next time.
-- **Clock seconds:** the clock in the bottom right corner shows the seconds too. They follow the simulation time (rate changes included); they appear after the first minute change.
-- **Speed hotkey:** `F8` switches between normal and the fastest simulation rate.
-- **Addons window:** an ADDONS button on the title screen (or `F9` any time) opens a window with two tabs, where each add-on (Features) and each extra airport (Airports) can be switched on and off. The choice is saved in the browser.
+Everything below can be switched on and off separately (see [Addons window](#addons-window)).
+
+### On the map
+
+- **Arrivals in pink.** The game paints arrivals and departures in the same color. The add-on shows arrivals in pink, so you can easily tell who is coming in and who is going out.
+- **Taxi route and your command.** Select an aircraft and you see the rest of its route on the map, with your command written next to it (runway, taxiways, hold short points). You can check that it goes where you meant it to, and you do not have to remember what you told it. After a `HOLD`, the route stays as a dashed line, so you know where it will continue.
+
+### On the flight strips
+
+- **Departure wait time.** Instead of counting the departure separation in your head, you read it off the strip: a countdown shows how long each departure would have to wait if it took off next, and a green dot means it can go now. This helps you pick the best order and lose less time at the runway. Hover over it to see the reason. It follows the game's own rule (speed groups, wake category, SIDs that part by 45° or more).
+- **Speed category.** The strip shows how fast each type is, which you need to know for separation and sequencing, without looking it up.
+- **`CONT` bar.** Once you have answered an arrival on final, its strip gets a `CONT` bar. You can see which arrivals you have already dealt with and which are still waiting for you.
+
+### Faster handling
+
+- **Select from the radio chat.** When a pilot calls, click the callsign in the RADIO window: the aircraft is selected and you can type the command right away. No more searching for it on the map or among the strips.
+- **Speed hotkey.** `F8` jumps between normal and the fastest simulation speed without clicking the rate button, so you can skip the quiet moments and slow down the instant something happens.
+
+### Timing and feedback
+
+- **Last departure.** A small box shows, for each runway, who last started the take-off roll and how long ago, with type, speed and wake category and SID. That is what you need to judge when the next one can go. It hides after 5 minutes or with its X. Drag it anywhere; double click puts it back.
+- **Seconds on the clock.** The game shows only hours and minutes. With seconds you can time clearances precisely.
+- **Penalties list.** All your penalties in one sidebar, each with the flight it happened with, which the game does not tell you. You can see what went wrong and avoid it next time.
+
+### Starting a game
+
+- **Choose the runway setup.** In the game you cannot pick the runways: they follow the random wind and the time of day. Here you choose the setup for each airport, so you can practice the one you want.
+- **Settings are remembered.** The airport and settings you last started with are filled in again, so you do not have to set them every time.
+
+### Addons window
+
+The ADDONS button on the title screen (or `F9` at any time) opens a window where you can switch each feature and extra airport on or off. Your choice is saved in the browser.
 
 ## Extra airports
 
