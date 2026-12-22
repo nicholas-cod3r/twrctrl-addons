@@ -1,8 +1,10 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
 window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   const { findIcao, loadAirportFile, hookRotate, guard, trackAircraft } = window.twrAddons;
+  const { commandLine } = window.twrAddons;
 
   const COLOR = '#4fd1ff';
+  const OFFER_COLOR = '#ff8a80'; // unlike the game's own green of the route being typed
   const HEADING_EPSILON = 1e-9;
   const TAXIWAY_RELOAD_MS = 3000;
   const TAXIWAY_MAX_DIST = 3; // how close a route piece has to run to a taxiway
@@ -26,6 +28,10 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
   // these private, so they are measured from where the aircraft icons are drawn.
   let frame = null; // { list, points, selected }
   let scale = null;
+  // the icon of an aircraft is drawn in proportion to the map: its size per map scale is kept for
+  // each aircraft, so that the scale can be told from a single one on the screen
+  const iconRatios = new Map(); // callsign -> icon scale / map scale
+  let drawnIcon = null; // the aircraft whose icon is being drawn
   const currentFrame = () => {
     if (!frame) {
       frame = { list: aircraftTracker.live(), points: new Map(), selected: null };
@@ -44,8 +50,18 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
       const m = ctx.getTransform();
       const dpr = canvas.width / canvas.clientWidth;
       f.points.set(match[0].cs, { x: match[0].x, y: match[0].y, sx: m.e / dpr, sy: m.f / dpr });
+      drawnIcon = match[0].cs;
     }
   });
+
+  // right after the rotation the game scales the canvas to the size of the icon
+  const originalScale = ctx.scale;
+  ctx.scale = function (x, y) {
+    originalScale.call(this, x, y);
+    const point = drawnIcon && frame?.points.get(drawnIcon);
+    if (point) point.icon = x;
+    drawnIcon = null;
+  };
 
   // only the selected aircraft gets an opaque box behind its label
   const originalFillRect = ctx.fillRect;
@@ -243,11 +259,12 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     pen.globalAlpha = 1;
   };
 
-  // scale: from the two measured aircraft that are the farthest apart
+  // scale: from the two measured aircraft that are the farthest apart; false if there are none
+  // far enough from each other
   const measureScale = measured => {
     let best = 0;
-    for (const a of measured) {
-      for (const b of measured) {
+    for (const [, a] of measured) {
+      for (const [, b] of measured) {
         const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
         if (d > best && d > MIN_SCALE_DISTANCE) {
           best = d;
@@ -255,6 +272,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
         }
       }
     }
+    return best > 0;
   };
 
   // the point of the route the aircraft is heading for
@@ -297,19 +315,75 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     pen.fill();
   };
 
+  // the way of the offered, not yet accepted command (from the autocomplete add-on): a dashed line
+  // on a wide faint one, with a dot where it ends
+  const drawPreview = ({ points }, ref) => {
+    const toScreen = ([x, y]) => [(x - ref.x) * scale + ref.sx, (y - ref.y) * scale + ref.sy];
+    const dpr = canvas.width / canvas.clientWidth;
+    pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pen.strokeStyle = OFFER_COLOR;
+    pen.fillStyle = OFFER_COLOR;
+    pen.lineJoin = 'round';
+    pen.lineCap = 'round';
+    pen.beginPath();
+    for (const point of points) pen.lineTo(...toScreen(point));
+    pen.globalAlpha = 0.2;
+    pen.lineWidth = 11;
+    pen.setLineDash([]);
+    pen.stroke();
+    pen.globalAlpha = 0.7;
+    pen.lineWidth = 3;
+    pen.setLineDash([6, 8]);
+    pen.stroke();
+    pen.setLineDash([]);
+    pen.beginPath();
+    pen.arc(...toScreen(points.at(-1)), 5, 0, 2 * Math.PI);
+    pen.fill();
+    pen.globalAlpha = 1;
+  };
+
+  // the scale of the map: from two aircraft, else from the icon of one measured before
+  const updateScale = measured => {
+    if (measureScale(measured)) {
+      for (const [cs, p] of measured) if (p.icon) iconRatios.set(cs, p.icon / scale);
+      return;
+    }
+    const known = measured.find(([cs, p]) => p.icon && iconRatios.has(cs));
+    if (known) scale = known[1].icon / iconRatios.get(known[0]);
+  };
+
+  // the selected aircraft is not drawn when it is off the screen; it stays selected as long as
+  // the command line starts with its callsign
+  let lastSelected = null;
+  const selectedOf = drawn => {
+    if (drawn) {
+      lastSelected = drawn;
+      return drawn;
+    }
+    const word = commandLine()?.value.trim().split(/\s+/)[0].toUpperCase();
+    return word && lastSelected?.cs.toUpperCase() === word ? lastSelected : null;
+  };
+
   function render() {
-    const { list: all, points, selected } = frame;
+    const { list: all, points, selected: drawn } = frame;
     frame = null;
     if (!active) return;
 
     rememberRoutes(all);
     resetOverlay();
-    if (selected) drawCommand(selected);
+    if (drawn) drawCommand(drawn);
 
-    const measured = [...points.values()];
-    measureScale(measured);
+    const measured = [...points];
+    updateScale(measured);
 
-    const ref = selected && (points.get(selected.cs) || measured[0]);
+    // the offered way does not need the aircraft itself on the screen, any other one places it
+    const preview = window.twrAddons.taxiPreview;
+    if (preview && scale && measured.length) {
+      drawPreview(preview, points.get(preview.cs) || measured[0][1]);
+    }
+
+    const selected = selectedOf(drawn);
+    const ref = selected && (points.get(selected.cs) || measured[0]?.[1]);
     if (!ref || !scale || selected.airborne) return;
 
     // held: stopped or stopping with a route that RESUME will continue
@@ -330,6 +404,7 @@ window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
     aircraftTracker.stop();
     unhookRotate();
     delete ctx.fillRect;
+    delete ctx.scale;
     overlay.remove();
   };
 });
