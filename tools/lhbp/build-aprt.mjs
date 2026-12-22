@@ -525,6 +525,17 @@ let corners = 0;
 // OSM names the curved way from the junction of B2, B3 and T to the junction of A2 and A3 "T", but T is only the straight
 // way from B3 down to A2: the curve is the continuation of B2 (so that the route B2, A3 is possible without T)
 for (const line of lines) if (line.osmId === 200764220) line.name = 'B2';
+// The curve from P4 towards A7 ends 4 m past the point where OSM starts A8, so the route P4, A7
+// was refused: A7 takes over the first piece of A8, up to where P4 joins
+{
+  const a7 = lines.find(l => l.kind === 'taxiway' && l.name === 'A7');
+  const a8 = lines.find(l => l.kind === 'taxiway' && l.name === 'A8');
+  const joint = a8.ids[0];
+  if (a7.ids[0] === joint) a7.ids.unshift(a8.ids[1]);
+  else if (a7.ids.at(-1) === joint) a7.ids.push(a8.ids[1]);
+  else throw new Error('A7 and A8 no longer meet');
+  a8.ids.shift();
+}
 
 const SMOOTH_TOL_M = 0.9;
 const STRAIGHT_TOL_M = 2; // a line within this of its chord is straight // a point further than this from the straight line is kept
