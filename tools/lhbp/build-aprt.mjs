@@ -2090,6 +2090,19 @@ console.log(`arcs left out: ${arcsLeftOut}`);
   paths.push({ ...main, ...(headIsWest ? head : tail), id: 'path_ga0001', name: 'GA' });
   Object.assign(main, headIsWest ? tail : head);
 }
+// On the ADC T starts at the fork of B3, but OSM has the piece from there down to the junction with B2 as the end of B3
+{
+  const t = paths.find(p => p.name === 'T');
+  const b3 = paths.filter(p => p.name === 'B3');
+  const stem = b3.find(p => p.nodeIds.at(-1) === t.nodeIds[0]);
+  const branch = b3.find(p => p !== stem && p.nodeIds.some(id => stem?.nodeIds.includes(id)));
+  if (!branch) throw new Error('the fork of B3 above T not found');
+  const k = stem.nodeIds.findLastIndex(id => branch.nodeIds.includes(id));
+  t.nodeIds = [...stem.nodeIds.slice(k), ...t.nodeIds.slice(1)];
+  t.spans = [...stem.spans.slice(k), ...t.spans];
+  stem.nodeIds = stem.nodeIds.slice(0, k + 1);
+  stem.spans = stem.spans.slice(0, k);
+}
 // The game leaves a runway only along a path that ends on a node of the runway (in its own airports the turn-offs are
 // fillets ending there). Where B1, B2 and J4 meet 31L-13R, and where A1 and A2 leave its 13R end, the turns of OSM run
 // on past their tangent point, or stop a few metres beside the runway, so the arrivals of 13R took a curve of their own,
