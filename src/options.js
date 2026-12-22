@@ -3,7 +3,7 @@
 window.twrAddons.register('options', 'Options', () => {
   const { el, inMenu, isShown, features, isEnabled, setEnabled, onChange, version } =
     window.twrAddons;
-  const { Z_TOP, plainKey, readJson, saveJson } = window.twrAddons;
+  const { Z_TOP, plainKey, readJson, saveJson, addStyle } = window.twrAddons;
   const AIRPORTS_KEY = 'twrAddons:custom-airports:enabled'; // read by src/early/custom-airports.js
 
   const ACCENT = '#4fd1a1';
@@ -123,16 +123,27 @@ window.twrAddons.register('options', 'Options', () => {
   overlay.append(panel, warning);
   document.body.appendChild(overlay);
 
+  // the switches are checkboxes drawn as a track with a knob, so the keyboard works as before
+  const switchStyle = addStyle(`
+    .twr-switch {
+      appearance: none; position: relative; flex: none; width: 34px; height: 18px; margin: 0;
+      border-radius: 9px; background: #ffffff33; cursor: pointer; transition: background .15s;
+    }
+    .twr-switch::before {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      border-radius: 50%; background: #fff; transition: transform .15s;
+    }
+    .twr-switch:checked { background: ${ACCENT}; }
+    .twr-switch:checked::before { transform: translateX(16px); }
+    .twr-switch:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }`);
+
   const checkRow = (label, checked, onToggle) => {
     const row = el(
       'label',
       'display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer;user-select:none'
     );
-    const checkbox = el(
-      'input',
-      `width:16px;height:16px;margin:0;cursor:pointer;accent-color:${ACCENT}`
-    );
-    checkbox.type = 'checkbox';
+    const checkbox = el('input', '', undefined, { type: 'checkbox', className: 'twr-switch' });
+    checkbox.setAttribute('role', 'switch');
     checkbox.checked = checked;
     checkbox.onchange = () => onToggle(checkbox.checked);
     row.append(checkbox, el('span', '', label));
@@ -249,5 +260,6 @@ window.twrAddons.register('options', 'Options', () => {
     window.removeEventListener('keydown', onKeyDown, true);
     addonsButton.remove();
     overlay.remove();
+    switchStyle.remove();
   };
 });
