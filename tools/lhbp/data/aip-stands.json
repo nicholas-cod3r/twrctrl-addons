@@ -1,0 +1,1072 @@
+{
+"_source": "AIP Hungary AD 2-LHBP-PDC-1..4, INS coordinates for aircraft stands (AIRAC 2026-11-26); transcribed from the chart images; zone/size/traffic are our own reading of the chart. Sizes: R278, R279 and R278A are ICAO Code E stands (AIP AD 2.20 start-up and push-back procedures); gates 34, 35, 36 and 39 are the MARS gates of the Terminal 2B pier (they also exist as 34L/R, 35L/R, 36L/R, 39L/R on the chart), built for one wide body or two narrow bodies each (user); the others are our reading. paveSize keeps the paving under them at C. G150-G172 are the general aviation stands of Terminal 1 (traffic Private, chosen by the user).",
+"stands": [
+{
+"ref": "G150",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.440675,
+"lon": 19.2253583
+},
+{
+"ref": "G151",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4404861,
+"lon": 19.2258944
+},
+{
+"ref": "G152",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4402889,
+"lon": 19.2258778
+},
+{
+"ref": "G153",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4402972,
+"lon": 19.2252083
+},
+{
+"ref": "G154",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4395028,
+"lon": 19.2256889
+},
+{
+"ref": "G155",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4394889,
+"lon": 19.2251111
+},
+{
+"ref": "G160",
+"zone": "APRON 1",
+"size": "A",
+"traffic": [
+"Private"
+],
+"lat": 47.4390583,
+"lon": 19.2257194
+},
+{
+"ref": "G161",
+"zone": "APRON 1",
+"size": "A",
+"traffic": [
+"Private"
+],
+"lat": 47.4389306,
+"lon": 19.2255278
+},
+{
+"ref": "G162",
+"zone": "APRON 1",
+"size": "A",
+"traffic": [
+"Private"
+],
+"lat": 47.4387556,
+"lon": 19.2254361
+},
+{
+"ref": "G170",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4386056,
+"lon": 19.22595
+},
+{
+"ref": "G171",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.438075,
+"lon": 19.2260556
+},
+{
+"ref": "G172",
+"zone": "APRON 1",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4377,
+"lon": 19.2263528
+},
+{
+"ref": "R101",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4441167,
+"lon": 19.2231056
+},
+{
+"ref": "R102",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4434361,
+"lon": 19.2235472
+},
+{
+"ref": "R103",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4427389,
+"lon": 19.2240611
+},
+{
+"ref": "R104",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4418028,
+"lon": 19.2247694
+},
+{
+"ref": "R105",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4420389,
+"lon": 19.2245722
+},
+{
+"ref": "R106",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4414361,
+"lon": 19.2250389
+},
+{
+"ref": "R107",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4410722,
+"lon": 19.2253083
+},
+{
+"ref": "R108",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4413417,
+"lon": 19.2250861
+},
+{
+"ref": "R110",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4396472,
+"lon": 19.2275194
+},
+{
+"ref": "R111",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4395306,
+"lon": 19.2277556
+},
+{
+"ref": "R112",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4393194,
+"lon": 19.2278833
+},
+{
+"ref": "R113",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4391028,
+"lon": 19.2282306
+},
+{
+"ref": "R114",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4390083,
+"lon": 19.2282333
+},
+{
+"ref": "R115",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4386722,
+"lon": 19.2288639
+},
+{
+"ref": "R116",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4378694,
+"lon": 19.2295
+},
+{
+"ref": "R117",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4380694,
+"lon": 19.2295333
+},
+{
+"ref": "R117A",
+"zone": "APRON 1",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4380861,
+"lon": 19.2290806
+},
+{
+"ref": "31",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4309722,
+"lon": 19.2601833
+},
+{
+"ref": "32",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4312444,
+"lon": 19.2597444
+},
+{
+"ref": "33",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4314861,
+"lon": 19.2592639
+},
+{
+"ref": "34",
+"zone": "APRON 2",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4320056,
+"lon": 19.2588611,
+"paveSize": "C"
+},
+{
+"ref": "39L",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4329028,
+"lon": 19.2592944
+},
+{
+"ref": "39R",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4331361,
+"lon": 19.2587028
+},
+{
+"ref": "35",
+"zone": "APRON 2",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4325028,
+"lon": 19.2580389,
+"paveSize": "C"
+},
+{
+"ref": "35L",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4325389,
+"lon": 19.2575583
+},
+{
+"ref": "35R",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4324194,
+"lon": 19.2581722
+},
+{
+"ref": "36",
+"zone": "APRON 2",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4330389,
+"lon": 19.2571917,
+"paveSize": "C"
+},
+{
+"ref": "36L",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4330028,
+"lon": 19.2567861
+},
+{
+"ref": "36R",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.432975,
+"lon": 19.2573472
+},
+{
+"ref": "37",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4337056,
+"lon": 19.2577806
+},
+{
+"ref": "38",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4334306,
+"lon": 19.2582278
+},
+{
+"ref": "39",
+"zone": "APRON 2",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4329111,
+"lon": 19.2593833,
+"paveSize": "C"
+},
+{
+"ref": "34L",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4319778,
+"lon": 19.2583583
+},
+{
+"ref": "34R",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.431875,
+"lon": 19.259
+},
+{
+"ref": "42",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4340111,
+"lon": 19.261475
+},
+{
+"ref": "43",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.434175,
+"lon": 19.2616944
+},
+{
+"ref": "44",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4343833,
+"lon": 19.2623278
+},
+{
+"ref": "45",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4340694,
+"lon": 19.2628361
+},
+{
+"ref": "45A",
+"zone": "APRON 2",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4345139,
+"lon": 19.2638389
+},
+{
+"ref": "R210",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4351917,
+"lon": 19.2596111
+},
+{
+"ref": "R211",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4355944,
+"lon": 19.2601556
+},
+{
+"ref": "R212",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4359,
+"lon": 19.2605639
+},
+{
+"ref": "R212A",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4355417,
+"lon": 19.2600944
+},
+{
+"ref": "R220",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.43365,
+"lon": 19.2554611
+},
+{
+"ref": "R221",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4339556,
+"lon": 19.2558722
+},
+{
+"ref": "R222",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4343528,
+"lon": 19.2564028
+},
+{
+"ref": "R223",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4346583,
+"lon": 19.2568139
+},
+{
+"ref": "R224",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4355806,
+"lon": 19.2580556
+},
+{
+"ref": "R225",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4358889,
+"lon": 19.2584667
+},
+{
+"ref": "R226",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4362861,
+"lon": 19.2590028
+},
+{
+"ref": "R227",
+"zone": "APRON 2 R21",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4365917,
+"lon": 19.2594139
+},
+{
+"ref": "R270",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4358167,
+"lon": 19.2633556
+},
+{
+"ref": "R271",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.43555,
+"lon": 19.2637861
+},
+{
+"ref": "R272",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4352833,
+"lon": 19.2642194
+},
+{
+"ref": "R273",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4350167,
+"lon": 19.26465
+},
+{
+"ref": "R274",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4346861,
+"lon": 19.2651833
+},
+{
+"ref": "R275",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4344194,
+"lon": 19.2656139
+},
+{
+"ref": "R276",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4341528,
+"lon": 19.2660444
+},
+{
+"ref": "R277",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4338861,
+"lon": 19.266475
+},
+{
+"ref": "R278",
+"zone": "APRON 2 R27",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4334611,
+"lon": 19.2669917,
+"paveSize": "C"
+},
+{
+"ref": "R278A",
+"zone": "APRON 2 R27",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4335028,
+"lon": 19.2668361,
+"paveSize": "C"
+},
+{
+"ref": "R279",
+"zone": "APRON 2 R27",
+"size": "E",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4331306,
+"lon": 19.2675556,
+"paveSize": "C"
+},
+{
+"ref": "R280",
+"zone": "APRON 2 R27",
+"size": "C",
+"traffic": [
+"Passenger"
+],
+"lat": 47.4333361,
+"lon": 19.2665056
+},
+{
+"ref": "A1",
+"zone": "APRON AA",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4310889,
+"lon": 19.2380917
+},
+{
+"ref": "A2",
+"zone": "APRON AA",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4308806,
+"lon": 19.2387194
+},
+{
+"ref": "A3",
+"zone": "APRON AA",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4306694,
+"lon": 19.2393472
+},
+{
+"ref": "A4",
+"zone": "APRON AA",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4304611,
+"lon": 19.2399778
+},
+{
+"ref": "G180",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4313333,
+"lon": 19.2349528
+},
+{
+"ref": "G181",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4311611,
+"lon": 19.2353722
+},
+{
+"ref": "G182",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4310167,
+"lon": 19.2358139
+},
+{
+"ref": "G183",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4308694,
+"lon": 19.2362556
+},
+{
+"ref": "G184",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4307222,
+"lon": 19.2366944
+},
+{
+"ref": "G190L",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4321194,
+"lon": 19.236125
+},
+{
+"ref": "G190",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4320333,
+"lon": 19.236275
+},
+{
+"ref": "G190R",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4319139,
+"lon": 19.2363972
+},
+{
+"ref": "G191L",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4318944,
+"lon": 19.2368056
+},
+{
+"ref": "G191",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4318083,
+"lon": 19.2369528
+},
+{
+"ref": "G191R",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4316889,
+"lon": 19.237075
+},
+{
+"ref": "G192",
+"zone": "APRON AG",
+"size": "B",
+"traffic": [
+"Private"
+],
+"lat": 47.4316139,
+"lon": 19.2375444
+},
+{
+"ref": "L1",
+"zone": "APRON AL",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4296306,
+"lon": 19.2424833
+},
+{
+"ref": "L2",
+"zone": "APRON AL",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4293944,
+"lon": 19.2431917
+},
+{
+"ref": "L3",
+"zone": "APRON AL",
+"size": "D",
+"traffic": [
+"Maintenance"
+],
+"lat": 47.4291583,
+"lon": 19.2439028
+},
+{
+"ref": "C1R",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4285528,
+"lon": 19.2773806
+},
+{
+"ref": "C1",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4284194,
+"lon": 19.2772028
+},
+{
+"ref": "C1L",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4281333,
+"lon": 19.2772639
+},
+{
+"ref": "C2R",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4279917,
+"lon": 19.276625
+},
+{
+"ref": "C2",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4278556,
+"lon": 19.2764417
+},
+{
+"ref": "C2L",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4275694,
+"lon": 19.2765083
+},
+{
+"ref": "C3L",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4271444,
+"lon": 19.27965
+},
+{
+"ref": "C3",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4269694,
+"lon": 19.2795444
+},
+{
+"ref": "C3R",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4269972,
+"lon": 19.2790917
+},
+{
+"ref": "C4L",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4265833,
+"lon": 19.2788944
+},
+{
+"ref": "C4",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4264056,
+"lon": 19.2787861
+},
+{
+"ref": "C4R",
+"zone": "CARGO APRON",
+"size": "E",
+"traffic": [
+"all"
+],
+"lat": 47.4264361,
+"lon": 19.2783361
+}
+]
+}

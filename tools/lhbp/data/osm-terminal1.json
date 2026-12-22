@@ -1,0 +1,152 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-21T12:45:50Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "relation",
+  "id": 8557242,
+  "bounds": {
+    "minlat": 47.4389564,
+    "minlon": 19.2233256,
+    "maxlat": 47.4406694,
+    "maxlon": 19.2244937
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 612329614,
+      "role": "outer",
+      "geometry": [
+         { "lat": 47.4395990, "lon": 19.2243253 },
+         { "lat": 47.4395981, "lon": 19.2243494 },
+         { "lat": 47.4395921, "lon": 19.2243707 },
+         { "lat": 47.4395817, "lon": 19.2243880 },
+         { "lat": 47.4395680, "lon": 19.2243991 },
+         { "lat": 47.4395526, "lon": 19.2244029 },
+         { "lat": 47.4395372, "lon": 19.2243988 },
+         { "lat": 47.4395236, "lon": 19.2243875 },
+         { "lat": 47.4395133, "lon": 19.2243701 },
+         { "lat": 47.4395075, "lon": 19.2243487 },
+         { "lat": 47.4395072, "lon": 19.2243244 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 619161899,
+      "role": "outer",
+      "geometry": [
+         { "lat": 47.4389564, "lon": 19.2241317 },
+         { "lat": 47.4389925, "lon": 19.2243514 },
+         { "lat": 47.4390037, "lon": 19.2244106 },
+         { "lat": 47.4390102, "lon": 19.2244449 },
+         { "lat": 47.4394905, "lon": 19.2243248 },
+         { "lat": 47.4395072, "lon": 19.2243244 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 424579981,
+      "role": "outer",
+      "geometry": [
+         { "lat": 47.4406694, "lon": 19.2241520 },
+         { "lat": 47.4401912, "lon": 19.2239415 },
+         { "lat": 47.4401976, "lon": 19.2234437 },
+         { "lat": 47.4399106, "lon": 19.2234336 },
+         { "lat": 47.4399112, "lon": 19.2233952 },
+         { "lat": 47.4399122, "lon": 19.2233332 },
+         { "lat": 47.4398030, "lon": 19.2233295 },
+         { "lat": 47.4396868, "lon": 19.2233256 },
+         { "lat": 47.4396861, "lon": 19.2233925 },
+         { "lat": 47.4396870, "lon": 19.2234256 },
+         { "lat": 47.4393849, "lon": 19.2234151 },
+         { "lat": 47.4393819, "lon": 19.2239738 },
+         { "lat": 47.4389564, "lon": 19.2241317 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 284739678,
+      "role": "outer",
+      "geometry": [
+         { "lat": 47.4400359, "lon": 19.2243337 },
+         { "lat": 47.4400683, "lon": 19.2243343 },
+         { "lat": 47.4401583, "lon": 19.2243652 },
+         { "lat": 47.4402893, "lon": 19.2244102 },
+         { "lat": 47.4403322, "lon": 19.2244250 },
+         { "lat": 47.4403702, "lon": 19.2244381 },
+         { "lat": 47.4404094, "lon": 19.2244515 },
+         { "lat": 47.4404523, "lon": 19.2244663 },
+         { "lat": 47.4405321, "lon": 19.2244937 },
+         { "lat": 47.4405714, "lon": 19.2243050 },
+         { "lat": 47.4406316, "lon": 19.2243288 },
+         { "lat": 47.4406694, "lon": 19.2241520 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 612329615,
+      "role": "outer",
+      "geometry": [
+         { "lat": 47.4400359, "lon": 19.2243337 },
+         { "lat": 47.4400350, "lon": 19.2243569 },
+         { "lat": 47.4400290, "lon": 19.2243782 },
+         { "lat": 47.4400186, "lon": 19.2243955 },
+         { "lat": 47.4400049, "lon": 19.2244066 },
+         { "lat": 47.4399895, "lon": 19.2244104 },
+         { "lat": 47.4399741, "lon": 19.2244064 },
+         { "lat": 47.4399605, "lon": 19.2243950 },
+         { "lat": 47.4399502, "lon": 19.2243776 },
+         { "lat": 47.4399444, "lon": 19.2243562 },
+         { "lat": 47.4399440, "lon": 19.2243319 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 612329613,
+      "role": "outer",
+      "geometry": [
+         { "lat": 47.4395990, "lon": 19.2243253 },
+         { "lat": 47.4396213, "lon": 19.2243257 },
+         { "lat": 47.4397311, "lon": 19.2243278 },
+         { "lat": 47.4397797, "lon": 19.2243287 },
+         { "lat": 47.4398307, "lon": 19.2243297 },
+         { "lat": 47.4398742, "lon": 19.2243306 },
+         { "lat": 47.4399440, "lon": 19.2243319 }
+      ]
+    }
+  ],
+  "tags": {
+    "addr:city": "Budapest",
+    "addr:conscriptionnumber": "156716",
+    "addr:postcode": "1185",
+    "aeroway": "terminal",
+    "architect": "ifj. Dávid Károly",
+    "architect:wikidata": "Q912670",
+    "architect:wikipedia": "hu:Dávid Károly",
+    "building": "transportation",
+    "building:levels": "4",
+    "description": "Ferihegy 1. terminál felvételi épülete. Közlekedési emlék.",
+    "disused:aeroway": "terminal",
+    "height": "20",
+    "heritage": "2",
+    "loc_name": "Budapest Ferihegy 1",
+    "name": "Budapest Liszt Ferenc Nemzetközi Repülőtér 1",
+    "name:etymology:wikidata": "Q41309",
+    "old_name": "Budapest Ferihegy Nemzetközi Repülőtér (IATA: BUD, ICAO: LHBP)",
+    "operator": "Budapest Airport ZRt",
+    "ref": "Műemléki azonosító: 1251: törzsszám: 16049",
+    "start_date": "1942",
+    "type": "multipolygon",
+    "url:muemlekem": "https://muemlekem.hu/muemlek/show/1251",
+    "wikidata": "Q500945",
+    "wikipedia": "hu:Budapest Liszt Ferenc nemzetközi repülőtér"
+  }
+}
+
+  ]
+}

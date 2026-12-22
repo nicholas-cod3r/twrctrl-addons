@@ -1,5 +1,6 @@
 // Shared helpers of the other scripts, has to run before them.
-// The bundle runs at document-idle (@run-at), so document.body and the game's own page exist.
+// The build starts the scripts of src/ once the page is loaded (only src/early/ runs before), so
+// document.body and the game's own page exist.
 (() => {
   // ---- only one copy of the add-ons may run ----
   // (e.g. the released one and a dev build in Violentmonkey)

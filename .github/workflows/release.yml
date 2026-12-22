@@ -73,6 +73,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "v$VERSION" dist/bundle.user.js --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
 
+      # the data of the custom airports, next to the script that asks for it
+      - name: Add the airports
+        run: cp -r airports dist/airports
+
       - name: Upload the file for GitHub Pages
         uses: actions/upload-pages-artifact@v5
         with:

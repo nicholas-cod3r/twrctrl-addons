@@ -17,7 +17,15 @@ Features:
 - **Save settings:** the airport and settings you last started with are restored the next time.
 - **Clock seconds:** the clock in the bottom right corner shows the seconds too. They follow the simulation time (rate changes included); they appear after the first minute change.
 - **Speed hotkey:** `F8` switches between normal and the fastest simulation rate.
-- **Addons window:** an ADDONS button on the title screen (or `F9` any time) opens a window where each add-on can be switched on and off. The choice is saved in the browser.
+- **Addons window:** an ADDONS button on the title screen (or `F9` any time) opens a window with two tabs, where each add-on (Features) and each extra airport (Airports) can be switched on and off. The choice is saved in the browser.
+
+## Extra airports
+
+The add-on brings airports the game does not have. They are off after the installation: switch one on in the Addons window, on the Airports tab, then press Apply (the page reloads).
+
+- **LHBP, Budapest Liszt Ferenc International Airport**
+
+The map data is based on [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, available under the Open Database License (ODbL).
 
 ## Install
 

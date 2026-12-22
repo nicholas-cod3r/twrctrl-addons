@@ -1,0 +1,2903 @@
+{
+ "format": "anav",
+ "version": 1,
+ "icao": "LHBP",
+ "name": "Budapest",
+ "airac": "AMDT 007/2026",
+ "meta": {
+  "airac": "AMDT 007/2026",
+  "effective": "2026-11-26",
+  "sources": [
+   "AIP Hungary (HungaroControl), AD 2.LHBP, AMDT 007/2026: AD 2.12 runways, AD 2.13, AD 2.19 navaids and ILS, AD 2.21 runway use",
+   "AD 2-LHBP charts of 27 NOV 2025 (AMDT 006/2025): SID 13L/13R/31L/31R, STAR 13L13R and 31L31R, ILS or LOC 13L/13R/31L/31R, HLDG",
+   "Built by tools/lhbp/build-anav.mjs"
+  ],
+  "notes": "Computed, not printed on the charts: the intermediate fixes (BP765, BP755, BP865, BP855) and the glide path intercept points (FAP13L, FAP13R, FAP31R, FAP31L) from their DME distance on the ILS charts, the missed approach fixes (BP763, BP753, BP863) 3.9 NM beyond the threshold, the touchdown zone points (400 m in) and the VFR circuits. The transitions from the IAFs to the intermediate fix have no named fixes. RWY 31L uses the missed approach fix of 31R (the chart says: climb straight ahead and expect radar vectors). The wind variants and the wind limits of ops are not from the AIP."
+ },
+ "rules": {
+  "maxSpeedBelowFL100": 250,
+  "transitionAltitude": 10000,
+  "transitionLevel": "FL110",
+  "holdLegMin": 1,
+  "lostCommsSquawk": "7600",
+  "magVarW": -5
+ },
+ "pattern": {
+  "altFt": 1200,
+  "agl": true,
+  "offsetNm": 3,
+  "finalNm": 3,
+  "climbNm": 3
+ },
+ "separation": {
+  "entryFixSec": 120,
+  "landingSec": 120,
+  "sharedFixSec": 60,
+  "minHorizNm": 3,
+  "wakeNm": 5,
+  "starNm": 5
+ },
+ "ops": {
+  "windLimits": {
+   "tailKt": 10,
+   "crossKt": 20
+  },
+  "dualArr": "busy",
+  "longRunway": true,
+  "periods": {
+   "single": {
+    "clock": "local",
+    "from": "0000",
+    "to": "0500"
+   },
+   "day": {
+    "clock": "local",
+    "from": "0600",
+    "to": "2200"
+   },
+   "night": {
+    "clock": "local",
+    "from": "2200",
+    "to": "0600"
+   }
+  },
+  "configs": [
+   {
+    "name": "Day",
+    "arr": [
+     "31R"
+    ],
+    "dep": [
+     "31L",
+     "31R"
+    ],
+    "when": {
+     "period": "day"
+    },
+    "variants": [
+     {
+      "name": "",
+      "when": {
+       "wind": {
+        "from": 90,
+        "to": 200,
+        "minKt": 8
+       }
+      },
+      "arr": [
+       "13R"
+      ],
+      "dep": [
+       "13L"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Night standard",
+    "arr": [
+     "31R"
+    ],
+    "dep": [
+     "13L"
+    ],
+    "when": {
+     "period": "single"
+    }
+   },
+   {
+    "name": "Night",
+    "arr": [
+     "31R"
+    ],
+    "dep": [
+     "31L",
+     "31R"
+    ],
+    "when": {
+     "period": "night"
+    },
+    "variants": [
+     {
+      "name": "",
+      "when": {
+       "wind": {
+        "from": 90,
+        "to": 200,
+        "minKt": 8
+       }
+      },
+      "arr": [
+       "13R"
+      ],
+      "dep": [
+       "13L"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Single",
+    "level": "lastResort",
+    "arr": [
+     "31R"
+    ],
+    "dep": [
+     "31R"
+    ],
+    "when": {
+     "period": "day"
+    },
+    "variants": [
+     {
+      "name": "",
+      "when": {
+       "wind": {
+        "from": 90,
+        "to": 200,
+        "minKt": 8
+       }
+      },
+      "arr": [
+       "13L"
+      ],
+      "dep": [
+       "13L"
+      ]
+     }
+    ]
+   }
+  ],
+  "runways": {}
+ },
+ "runways": {
+  "13R": {
+   "pair": "31L",
+   "thr": {
+    "lat": 47.448706,
+    "lon": 19.220758
+   },
+   "tdz": {
+    "lat": 47.446279,
+    "lon": 19.224685
+   },
+   "hdgTrue": 132.42,
+   "lengthM": 3009,
+   "hdgMag": 127,
+   "elev": 448,
+   "gs": 3,
+   "tch": 50,
+   "final": {
+    "if": "BP755",
+    "faf": "FAP13R",
+    "fixes": [
+     "BP755",
+     "FAP13R"
+    ],
+    "restrictions": {
+     "BP755": {
+      "alt": {
+       "min": 4000,
+       "max": 4000
+      }
+     },
+     "FAP13R": {
+      "alt": {
+       "min": 3500,
+       "max": 3500
+      }
+     }
+    },
+    "transitions": {
+     "CATUZ": {
+      "via": []
+     },
+     "ECMAN": {
+      "via": []
+     }
+    },
+    "extNm": 16,
+    "armNm": 5
+   },
+   "minima": {
+    "type": "ILS",
+    "dh": 200,
+    "agl": true
+   },
+   "missed": {
+    "legs": [
+     {
+      "type": "CF",
+      "fix": "BP753",
+      "course": 127
+     },
+     {
+      "fix": "TPS",
+      "alt": {
+       "min": 3000
+      },
+      "spd": {
+       "max": 185
+      }
+     }
+    ],
+    "rcf": [],
+    "hold": "TPS"
+   },
+   "departure": {
+    "agl": true,
+    "minTurnFt": 500
+   },
+   "pattern": {
+    "dir": "R",
+    "base": {
+     "lat": 47.43844,
+     "lon": 19.116824
+    },
+    "downwind": {
+     "lat": 47.362597,
+     "lon": 19.268742
+    },
+    "final": {
+     "lat": 47.482397,
+     "lon": 19.166176
+    }
+   }
+  },
+  "31L": {
+   "pair": "13R",
+   "thr": {
+    "lat": 47.430475,
+    "lon": 19.250247
+   },
+   "tdz": {
+    "lat": 47.432902,
+    "lon": 19.246322
+   },
+   "hdgTrue": 312.44,
+   "lengthM": 3009,
+   "hdgMag": 307,
+   "elev": 448,
+   "gs": 3,
+   "tch": 50,
+   "final": {
+    "if": "BP855",
+    "faf": "FAP31L",
+    "fixes": [
+     "BP855",
+     "FAP31L"
+    ],
+    "restrictions": {
+     "BP855": {
+      "alt": {
+       "min": 3000,
+       "max": 3000
+      }
+     },
+     "FAP31L": {
+      "alt": {
+       "min": 2500,
+       "max": 2500
+      }
+     }
+    },
+    "transitions": {
+     "NICRA": {
+      "via": []
+     },
+     "ATICO": {
+      "via": []
+     }
+    },
+    "extNm": 16,
+    "armNm": 5
+   },
+   "minima": {
+    "type": "ILS",
+    "dh": 200,
+    "agl": true
+   },
+   "missed": {
+    "legs": [
+     {
+      "type": "CF",
+      "fix": "BP863",
+      "course": 307
+     },
+     {
+      "fix": "TPS",
+      "alt": {
+       "min": 3000
+      },
+      "spd": {
+       "max": 185
+      }
+     }
+    ],
+    "rcf": [],
+    "hold": "TPS"
+   },
+   "departure": {
+    "agl": true,
+    "minTurnFt": 500
+   },
+   "pattern": {
+    "dir": "L",
+    "base": {
+     "lat": 47.359543,
+     "lon": 19.244524
+    },
+    "downwind": {
+     "lat": 47.455055,
+     "lon": 19.119117
+    },
+    "final": {
+     "lat": 47.396744,
+     "lon": 19.304721
+    }
+   }
+  },
+  "13L": {
+   "pair": "31R",
+   "thr": {
+    "lat": 47.445422,
+    "lon": 19.25755
+   },
+   "tdz": {
+    "lat": 47.442994,
+    "lon": 19.261475
+   },
+   "hdgTrue": 132.45,
+   "lengthM": 3707,
+   "hdgMag": 127,
+   "elev": 496,
+   "gs": 3,
+   "tch": 50,
+   "final": {
+    "if": "BP765",
+    "faf": "FAP13L",
+    "fixes": [
+     "BP765",
+     "FAP13L"
+    ],
+    "restrictions": {
+     "BP765": {
+      "alt": {
+       "min": 4000,
+       "max": 4000
+      }
+     },
+     "FAP13L": {
+      "alt": {
+       "min": 3500,
+       "max": 3500
+      }
+     }
+    },
+    "transitions": {
+     "CATUZ": {
+      "via": []
+     },
+     "ECMAN": {
+      "via": []
+     }
+    },
+    "extNm": 16,
+    "armNm": 5
+   },
+   "minima": {
+    "type": "ILS",
+    "dh": 200,
+    "agl": true
+   },
+   "missed": {
+    "legs": [
+     {
+      "type": "CF",
+      "fix": "BP763",
+      "course": 127
+     },
+     {
+      "fix": "TPS",
+      "alt": {
+       "min": 3000
+      },
+      "spd": {
+       "max": 185
+      }
+     }
+    ],
+    "rcf": [],
+    "hold": "TPS"
+   },
+   "departure": {
+    "agl": true,
+    "minTurnFt": 500
+   },
+   "pattern": {
+    "dir": "L",
+    "base": {
+     "lat": 47.516306,
+     "lon": 19.263379
+    },
+    "downwind": {
+     "lat": 47.416506,
+     "lon": 19.395317
+    },
+    "final": {
+     "lat": 47.479131,
+     "lon": 19.202996
+    }
+   }
+  },
+  "31R": {
+   "pair": "13L",
+   "thr": {
+    "lat": 47.42295,
+    "lon": 19.293856
+   },
+   "tdz": {
+    "lat": 47.425379,
+    "lon": 19.289934
+   },
+   "hdgTrue": 312.47,
+   "lengthM": 3707,
+   "hdgMag": 307,
+   "elev": 416,
+   "gs": 3,
+   "tch": 50,
+   "final": {
+    "if": "BP865",
+    "faf": "FAP31R",
+    "fixes": [
+     "BP865",
+     "FAP31R"
+    ],
+    "restrictions": {
+     "BP865": {
+      "alt": {
+       "min": 3000,
+       "max": 3000
+      }
+     },
+     "FAP31R": {
+      "alt": {
+       "min": 2500,
+       "max": 2500
+      }
+     }
+    },
+    "transitions": {
+     "NICRA": {
+      "via": []
+     },
+     "ATICO": {
+      "via": []
+     }
+    },
+    "extNm": 16,
+    "armNm": 5
+   },
+   "minima": {
+    "type": "ILS",
+    "dh": 200,
+    "agl": true
+   },
+   "missed": {
+    "legs": [
+     {
+      "type": "CF",
+      "fix": "BP863",
+      "course": 307
+     },
+     {
+      "fix": "TPS",
+      "alt": {
+       "min": 3000
+      },
+      "spd": {
+       "max": 185
+      }
+     }
+    ],
+    "rcf": [],
+    "hold": "TPS"
+   },
+   "departure": {
+    "agl": true,
+    "minTurnFt": 500
+   },
+   "pattern": {
+    "dir": "R",
+    "base": {
+     "lat": 47.433101,
+     "lon": 19.397718
+    },
+    "downwind": {
+     "lat": 47.513239,
+     "lon": 19.239111
+    },
+    "final": {
+     "lat": 47.389198,
+     "lon": 19.348294
+    }
+   }
+  }
+ },
+ "holds": {
+  "13R": {
+   "TPS": {
+    "kind": "iaf",
+    "inbound": 246,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 3000
+   },
+   "JOZEP": {
+    "kind": "star",
+    "inbound": 100,
+    "turn": "R",
+    "legMin": 1,
+    "minAlt": 10000
+   },
+   "ZURFA": {
+    "kind": "star",
+    "inbound": 310,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 6000
+   },
+   "LAHOR": {
+    "kind": "star",
+    "inbound": 230,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 10000
+   }
+  },
+  "31L": {
+   "TPS": {
+    "kind": "iaf",
+    "inbound": 246,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 3000
+   },
+   "JOZEP": {
+    "kind": "star",
+    "inbound": 100,
+    "turn": "R",
+    "legMin": 1,
+    "minAlt": 10000
+   },
+   "ZURFA": {
+    "kind": "star",
+    "inbound": 310,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 6000
+   },
+   "LAHOR": {
+    "kind": "star",
+    "inbound": 230,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 10000
+   }
+  },
+  "13L": {
+   "TPS": {
+    "kind": "iaf",
+    "inbound": 246,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 3000
+   },
+   "JOZEP": {
+    "kind": "star",
+    "inbound": 100,
+    "turn": "R",
+    "legMin": 1,
+    "minAlt": 10000
+   },
+   "ZURFA": {
+    "kind": "star",
+    "inbound": 310,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 6000
+   },
+   "LAHOR": {
+    "kind": "star",
+    "inbound": 230,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 10000
+   }
+  },
+  "31R": {
+   "TPS": {
+    "kind": "iaf",
+    "inbound": 246,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 3000
+   },
+   "JOZEP": {
+    "kind": "star",
+    "inbound": 100,
+    "turn": "R",
+    "legMin": 1,
+    "minAlt": 10000
+   },
+   "ZURFA": {
+    "kind": "star",
+    "inbound": 310,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 6000
+   },
+   "LAHOR": {
+    "kind": "star",
+    "inbound": 230,
+    "turn": "L",
+    "legMin": 1,
+    "minAlt": 10000
+   }
+  }
+ },
+ "sids": {
+  "VETIK2L": {
+   "runway": "31L",
+   "exit": "VETIK",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP811",
+     "course": 30
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "VETIK"
+    }
+   ]
+  },
+  "VETIK2G": {
+   "runway": "31L",
+   "exit": "VETIK",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "VETIK"
+    }
+   ]
+  },
+  "WITRI2X": {
+   "runway": "31L",
+   "exit": "WITRI",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP811",
+     "course": 30
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "WITRI"
+    }
+   ]
+  },
+  "WITRI2L": {
+   "runway": "31L",
+   "exit": "WITRI",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "WITRI"
+    }
+   ]
+  },
+  "LITKU2X": {
+   "runway": "31L",
+   "exit": "LITKU",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP811",
+     "course": 30
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "BP813"
+    },
+    {
+     "fix": "LITKU",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "LITKU2L": {
+   "runway": "31L",
+   "exit": "LITKU",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "BP813"
+    },
+    {
+     "fix": "LITKU",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "BADOV2L": {
+   "runway": "31L",
+   "exit": "BADOV",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "BADOV",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "GILEP2L": {
+   "runway": "31L",
+   "exit": "GILEP",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "PUCOG"
+    },
+    {
+     "fix": "GILEP"
+    }
+   ]
+  },
+  "DUZLA2L": {
+   "runway": "31L",
+   "exit": "DUZLA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "BP822"
+    },
+    {
+     "fix": "DUZLA"
+    }
+   ]
+  },
+  "FAHAZ2L": {
+   "runway": "31L",
+   "exit": "FAHAZ",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "BP822"
+    },
+    {
+     "fix": "FAHAZ"
+    }
+   ]
+  },
+  "GAZDA2L": {
+   "runway": "31L",
+   "exit": "GAZDA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 307,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "BP822"
+    },
+    {
+     "fix": "GAZDA"
+    }
+   ]
+  },
+  "VETIK2R": {
+   "runway": "31R",
+   "exit": "VETIK",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP811",
+     "course": 30
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "VETIK"
+    }
+   ]
+  },
+  "VETIK2V": {
+   "runway": "31R",
+   "exit": "VETIK",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "VETIK"
+    }
+   ]
+  },
+  "WITRI2A": {
+   "runway": "31R",
+   "exit": "WITRI",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP811",
+     "course": 30
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "WITRI"
+    }
+   ]
+  },
+  "WITRI2R": {
+   "runway": "31R",
+   "exit": "WITRI",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "WITRI"
+    }
+   ]
+  },
+  "LITKU2A": {
+   "runway": "31R",
+   "exit": "LITKU",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP811",
+     "course": 30
+    },
+    {
+     "fix": "BP812"
+    },
+    {
+     "fix": "BP813"
+    },
+    {
+     "fix": "LITKU",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "LITKU2R": {
+   "runway": "31R",
+   "exit": "LITKU",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "BP813"
+    },
+    {
+     "fix": "LITKU",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "BADOV2R": {
+   "runway": "31R",
+   "exit": "BADOV",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP802"
+    },
+    {
+     "fix": "BP803"
+    },
+    {
+     "fix": "BADOV",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "GILEP2R": {
+   "runway": "31R",
+   "exit": "GILEP",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "PUCOG"
+    },
+    {
+     "fix": "GILEP"
+    }
+   ]
+  },
+  "DUZLA2R": {
+   "runway": "31R",
+   "exit": "DUZLA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "BP822"
+    },
+    {
+     "fix": "DUZLA"
+    }
+   ]
+  },
+  "FAHAZ2R": {
+   "runway": "31R",
+   "exit": "FAHAZ",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "BP822"
+    },
+    {
+     "fix": "FAHAZ"
+    }
+   ]
+  },
+  "GAZDA2R": {
+   "runway": "31R",
+   "exit": "GAZDA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 10000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP801",
+     "course": 295,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "type": "CF",
+     "fix": "BP821",
+     "course": 200
+    },
+    {
+     "fix": "BP822"
+    },
+    {
+     "fix": "GAZDA"
+    }
+   ]
+  },
+  "VETIK2B": {
+   "runway": "13L",
+   "exit": "VETIK",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "VETIK"
+    }
+   ]
+  },
+  "WITRI2B": {
+   "runway": "13L",
+   "exit": "WITRI",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "BP703"
+    },
+    {
+     "fix": "BP705"
+    },
+    {
+     "fix": "WITRI"
+    }
+   ]
+  },
+  "LITKU2B": {
+   "runway": "13L",
+   "exit": "LITKU",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "BP703"
+    },
+    {
+     "fix": "BP705"
+    },
+    {
+     "fix": "LITKU",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "BADOV2B": {
+   "runway": "13L",
+   "exit": "BADOV",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "BP703"
+    },
+    {
+     "fix": "BP704"
+    },
+    {
+     "fix": "BADOV",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "GILEP2B": {
+   "runway": "13L",
+   "exit": "GILEP",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "PUCOG"
+    },
+    {
+     "fix": "GILEP"
+    }
+   ]
+  },
+  "DUZLA2B": {
+   "runway": "13L",
+   "exit": "DUZLA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "DUZLA"
+    }
+   ]
+  },
+  "FAHAZ2B": {
+   "runway": "13L",
+   "exit": "FAHAZ",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "FAHAZ"
+    }
+   ]
+  },
+  "GAZDA2B": {
+   "runway": "13L",
+   "exit": "GAZDA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP701",
+     "course": 114,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "GAZDA"
+    }
+   ]
+  },
+  "VETIK2J": {
+   "runway": "13R",
+   "exit": "VETIK",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "VETIK"
+    }
+   ]
+  },
+  "WITRI2J": {
+   "runway": "13R",
+   "exit": "WITRI",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "BP703"
+    },
+    {
+     "fix": "BP705"
+    },
+    {
+     "fix": "WITRI"
+    }
+   ]
+  },
+  "LITKU2J": {
+   "runway": "13R",
+   "exit": "LITKU",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "BP703"
+    },
+    {
+     "fix": "BP705"
+    },
+    {
+     "fix": "LITKU",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "BADOV2J": {
+   "runway": "13R",
+   "exit": "BADOV",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP702"
+    },
+    {
+     "fix": "BP703"
+    },
+    {
+     "fix": "BP704"
+    },
+    {
+     "fix": "BADOV",
+     "alt": {
+      "min": "FL140"
+     }
+    }
+   ]
+  },
+  "GILEP2J": {
+   "runway": "13R",
+   "exit": "GILEP",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "PUCOG"
+    },
+    {
+     "fix": "GILEP"
+    }
+   ]
+  },
+  "DUZLA2J": {
+   "runway": "13R",
+   "exit": "DUZLA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "DUZLA"
+    }
+   ]
+  },
+  "FAHAZ2J": {
+   "runway": "13R",
+   "exit": "FAHAZ",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "FAHAZ"
+    }
+   ]
+  },
+  "GAZDA2J": {
+   "runway": "13R",
+   "exit": "GAZDA",
+   "climb": [
+    {
+     "pct": 5.5,
+     "untilFt": 7000
+    },
+    {
+     "pct": 3.3
+    }
+   ],
+   "legs": [
+    {
+     "type": "CF",
+     "fix": "BP711",
+     "course": 127,
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP712"
+    },
+    {
+     "fix": "GAZDA"
+    }
+   ]
+  }
+ },
+ "stars": {
+  "ANEXA2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "ANEXA",
+   "clearanceLimit": "ATICO",
+   "legs": [
+    {
+     "fix": "ANEXA"
+    },
+    {
+     "fix": "BP840"
+    },
+    {
+     "fix": "BP841"
+    },
+    {
+     "fix": "BP842"
+    },
+    {
+     "fix": "BP843"
+    },
+    {
+     "fix": "BP844"
+    },
+    {
+     "fix": "ATICO",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "VAJDI2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "VAJDI",
+   "clearanceLimit": "ATICO",
+   "legs": [
+    {
+     "fix": "VAJDI"
+    },
+    {
+     "fix": "JOZEP"
+    },
+    {
+     "fix": "BP834",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "BP844",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "ATICO",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "ULZAK2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "ULZAK",
+   "clearanceLimit": "ATICO",
+   "legs": [
+    {
+     "fix": "ULZAK"
+    },
+    {
+     "fix": "JOZEP"
+    },
+    {
+     "fix": "BP834",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "BP844",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "ATICO",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "EBAMO2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "EBAMO",
+   "clearanceLimit": "ATICO",
+   "legs": [
+    {
+     "fix": "EBAMO"
+    },
+    {
+     "fix": "BP837"
+    },
+    {
+     "fix": "BP836"
+    },
+    {
+     "fix": "BP835"
+    },
+    {
+     "fix": "BP834",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "BP844",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "ATICO",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "KEZAL2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "KEZAL",
+   "clearanceLimit": "NICRA",
+   "legs": [
+    {
+     "fix": "KEZAL"
+    },
+    {
+     "fix": "OCRIT"
+    },
+    {
+     "fix": "ZURFA"
+    },
+    {
+     "fix": "BP885"
+    },
+    {
+     "fix": "BP884"
+    },
+    {
+     "fix": "BP883",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "ULPAX",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP874"
+    },
+    {
+     "fix": "NICRA",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "BETED2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "BETED",
+   "clearanceLimit": "NICRA",
+   "legs": [
+    {
+     "fix": "BETED"
+    },
+    {
+     "fix": "LAHOR"
+    },
+    {
+     "fix": "LUCLA"
+    },
+    {
+     "fix": "BP883"
+    },
+    {
+     "fix": "ULPAX",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP874"
+    },
+    {
+     "fix": "NICRA",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "EDEMU2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "EDEMU",
+   "clearanceLimit": "NICRA",
+   "legs": [
+    {
+     "fix": "EDEMU"
+    },
+    {
+     "fix": "LAHOR"
+    },
+    {
+     "fix": "LUCLA"
+    },
+    {
+     "fix": "BP883"
+    },
+    {
+     "fix": "ULPAX",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP874"
+    },
+    {
+     "fix": "NICRA",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "ARFOX2H": {
+   "runway": [
+    "31L",
+    "31R"
+   ],
+   "entry": "ARFOX",
+   "clearanceLimit": "NICRA",
+   "legs": [
+    {
+     "fix": "ARFOX"
+    },
+    {
+     "fix": "BP870"
+    },
+    {
+     "fix": "BP871"
+    },
+    {
+     "fix": "BP872"
+    },
+    {
+     "fix": "ULPAX"
+    },
+    {
+     "fix": "BP874"
+    },
+    {
+     "fix": "NICRA",
+     "alt": {
+      "min": 4000
+     }
+    }
+   ]
+  },
+  "ANEXA2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "ANEXA",
+   "clearanceLimit": "ECMAN",
+   "legs": [
+    {
+     "fix": "ANEXA"
+    },
+    {
+     "fix": "BP736"
+    },
+    {
+     "fix": "BP735"
+    },
+    {
+     "fix": "BP734"
+    },
+    {
+     "fix": "BP733",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "BP743",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP744"
+    },
+    {
+     "fix": "ECMAN",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "VAJDI2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "VAJDI",
+   "clearanceLimit": "ECMAN",
+   "legs": [
+    {
+     "fix": "VAJDI"
+    },
+    {
+     "fix": "JOZEP"
+    },
+    {
+     "fix": "BP723"
+    },
+    {
+     "fix": "BP733",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "BP743",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP744"
+    },
+    {
+     "fix": "ECMAN",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "ULZAK2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "ULZAK",
+   "clearanceLimit": "ECMAN",
+   "legs": [
+    {
+     "fix": "ULZAK"
+    },
+    {
+     "fix": "JOZEP"
+    },
+    {
+     "fix": "BP723"
+    },
+    {
+     "fix": "BP733",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "BP743",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP744"
+    },
+    {
+     "fix": "ECMAN",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "EBAMO2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "EBAMO",
+   "clearanceLimit": "ECMAN",
+   "legs": [
+    {
+     "fix": "EBAMO"
+    },
+    {
+     "fix": "BP741"
+    },
+    {
+     "fix": "BP742"
+    },
+    {
+     "fix": "BP743"
+    },
+    {
+     "fix": "BP744"
+    },
+    {
+     "fix": "ECMAN",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "KEZAL2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "KEZAL",
+   "clearanceLimit": "CATUZ",
+   "legs": [
+    {
+     "fix": "KEZAL"
+    },
+    {
+     "fix": "OCRIT"
+    },
+    {
+     "fix": "ZURFA"
+    },
+    {
+     "fix": "BP772"
+    },
+    {
+     "fix": "ULPAX"
+    },
+    {
+     "fix": "BP774"
+    },
+    {
+     "fix": "CATUZ",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "BETED2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "BETED",
+   "clearanceLimit": "CATUZ",
+   "legs": [
+    {
+     "fix": "BETED"
+    },
+    {
+     "fix": "LAHOR"
+    },
+    {
+     "fix": "LUCLA"
+    },
+    {
+     "fix": "BP783"
+    },
+    {
+     "fix": "ULPAX",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP774"
+    },
+    {
+     "fix": "CATUZ",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "EDEMU2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "EDEMU",
+   "clearanceLimit": "CATUZ",
+   "legs": [
+    {
+     "fix": "EDEMU"
+    },
+    {
+     "fix": "LAHOR"
+    },
+    {
+     "fix": "LUCLA"
+    },
+    {
+     "fix": "BP783"
+    },
+    {
+     "fix": "ULPAX",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP774"
+    },
+    {
+     "fix": "CATUZ",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  },
+  "ARFOX2T": {
+   "runway": [
+    "13L",
+    "13R"
+   ],
+   "entry": "ARFOX",
+   "clearanceLimit": "CATUZ",
+   "legs": [
+    {
+     "fix": "ARFOX"
+    },
+    {
+     "fix": "BP786"
+    },
+    {
+     "fix": "BP785"
+    },
+    {
+     "fix": "BP784"
+    },
+    {
+     "fix": "BP783",
+     "spd": {
+      "max": 250
+     }
+    },
+    {
+     "fix": "ULPAX",
+     "spd": {
+      "max": 230
+     }
+    },
+    {
+     "fix": "BP774"
+    },
+    {
+     "fix": "CATUZ",
+     "alt": {
+      "min": 5000
+     }
+    }
+   ]
+  }
+ },
+ "omni": {},
+ "waypoints": {
+  "ANEXA": {
+   "lat": 47.854722,
+   "lon": 18.486111
+  },
+  "ARFOX": {
+   "lat": 47.974444,
+   "lon": 18.574167
+  },
+  "ATICO": {
+   "lat": 47.222861,
+   "lon": 19.402917
+  },
+  "BADOV": {
+   "lat": 48.021111,
+   "lon": 18.815833
+  },
+  "BETED": {
+   "lat": 48.133333,
+   "lon": 20.233333
+  },
+  "BP701": {
+   "lat": 47.388306,
+   "lon": 19.384389
+  },
+  "BP702": {
+   "lat": 47.588056,
+   "lon": 19.718528
+  },
+  "BP703": {
+   "lat": 47.788472,
+   "lon": 19.395972
+  },
+  "BP704": {
+   "lat": 47.968083,
+   "lon": 19.103528
+  },
+  "BP705": {
+   "lat": 47.938222,
+   "lon": 19.600472
+  },
+  "BP711": {
+   "lat": 47.366278,
+   "lon": 19.354167
+  },
+  "BP712": {
+   "lat": 47.190417,
+   "lon": 19.016194
+  },
+  "BP723": {
+   "lat": 47.254972,
+   "lon": 18.894389
+  },
+  "BP733": {
+   "lat": 47.305972,
+   "lon": 19.014556
+  },
+  "BP734": {
+   "lat": 47.373611,
+   "lon": 18.904361
+  },
+  "BP735": {
+   "lat": 47.454611,
+   "lon": 18.805583
+  },
+  "BP736": {
+   "lat": 47.596278,
+   "lon": 18.539278
+  },
+  "BP741": {
+   "lat": 47.104167,
+   "lon": 19.591639
+  },
+  "BP742": {
+   "lat": 47.215306,
+   "lon": 19.413889
+  },
+  "BP743": {
+   "lat": 47.392,
+   "lon": 19.129917
+  },
+  "BP744": {
+   "lat": 47.458889,
+   "lon": 19.021444
+  },
+  "BP753": {
+   "lat": 47.404869,
+   "lon": 19.29161
+  },
+  "BP755": {
+   "lat": 47.603469,
+   "lon": 18.969101
+  },
+  "BP763": {
+   "lat": 47.401561,
+   "lon": 19.328366
+  },
+  "BP765": {
+   "lat": 47.614828,
+   "lon": 18.98225
+  },
+  "BP772": {
+   "lat": 47.349056,
+   "lon": 19.594139
+  },
+  "BP774": {
+   "lat": 47.592639,
+   "lon": 19.201583
+  },
+  "BP783": {
+   "lat": 47.611361,
+   "lon": 19.426583
+  },
+  "BP784": {
+   "lat": 47.678472,
+   "lon": 19.318139
+  },
+  "BP785": {
+   "lat": 47.761111,
+   "lon": 19.180278
+  },
+  "BP786": {
+   "lat": 47.881778,
+   "lon": 18.986917
+  },
+  "BP801": {
+   "lat": 47.478528,
+   "lon": 19.172444
+  },
+  "BP802": {
+   "lat": 47.653417,
+   "lon": 18.957778
+  },
+  "BP803": {
+   "lat": 47.802528,
+   "lon": 19.164306
+  },
+  "BP811": {
+   "lat": 47.703694,
+   "lon": 19.320333
+  },
+  "BP812": {
+   "lat": 47.817472,
+   "lon": 19.479417
+  },
+  "BP813": {
+   "lat": 48.081528,
+   "lon": 19.555333
+  },
+  "BP821": {
+   "lat": 47.336417,
+   "lon": 18.988472
+  },
+  "BP822": {
+   "lat": 47.099944,
+   "lon": 18.827111
+  },
+  "BP834": {
+   "lat": 47.191333,
+   "lon": 19.013278
+  },
+  "BP835": {
+   "lat": 47.074167,
+   "lon": 19.203944
+  },
+  "BP836": {
+   "lat": 47.009361,
+   "lon": 19.308583
+  },
+  "BP837": {
+   "lat": 46.942028,
+   "lon": 19.416861
+  },
+  "BP840": {
+   "lat": 47.689222,
+   "lon": 18.644222
+  },
+  "BP841": {
+   "lat": 47.602028,
+   "lon": 18.787722
+  },
+  "BP842": {
+   "lat": 47.519083,
+   "lon": 18.9235
+  },
+  "BP843": {
+   "lat": 47.435361,
+   "lon": 19.059917
+  },
+  "BP844": {
+   "lat": 47.341056,
+   "lon": 19.212694
+  },
+  "BP855": {
+   "lat": 47.284122,
+   "lon": 19.485799
+  },
+  "BP863": {
+   "lat": 47.474286,
+   "lon": 19.179326
+  },
+  "BP865": {
+   "lat": 47.294555,
+   "lon": 19.500348
+  },
+  "BP870": {
+   "lat": 47.823694,
+   "lon": 18.823667
+  },
+  "BP871": {
+   "lat": 47.700306,
+   "lon": 19.026167
+  },
+  "BP872": {
+   "lat": 47.590722,
+   "lon": 19.204667
+  },
+  "BP874": {
+   "lat": 47.445361,
+   "lon": 19.439639
+  },
+  "BP883": {
+   "lat": 47.634194,
+   "lon": 19.457667
+  },
+  "BP884": {
+   "lat": 47.553611,
+   "lon": 19.590556
+  },
+  "BP885": {
+   "lat": 47.466861,
+   "lon": 19.732917
+  },
+  "CATUZ": {
+   "lat": 47.675833,
+   "lon": 19.066139
+  },
+  "DUZLA": {
+   "lat": 46.956944,
+   "lon": 18.730278
+  },
+  "EBAMO": {
+   "lat": 46.832222,
+   "lon": 19.5925
+  },
+  "ECMAN": {
+   "lat": 47.542083,
+   "lon": 18.885944
+  },
+  "EDEMU": {
+   "lat": 48.174444,
+   "lon": 19.808056
+  },
+  "FAHAZ": {
+   "lat": 46.888611,
+   "lon": 19.048611
+  },
+  "FAP13L": {
+   "lat": 47.549836,
+   "lon": 19.088205
+  },
+  "FAP13R": {
+   "lat": 47.554184,
+   "lon": 19.0495
+  },
+  "FAP31L": {
+   "lat": 47.359611,
+   "lon": 19.364562
+  },
+  "FAP31R": {
+   "lat": 47.350914,
+   "lon": 19.409905
+  },
+  "GAZDA": {
+   "lat": 46.805278,
+   "lon": 19.396944
+  },
+  "GILEP": {
+   "lat": 47.483389,
+   "lon": 18.258778
+  },
+  "JOZEP": {
+   "lat": 47.189167,
+   "lon": 18.740278
+  },
+  "KEZAL": {
+   "lat": 47.153611,
+   "lon": 20.231389
+  },
+  "LAHOR": {
+   "lat": 47.831667,
+   "lon": 19.728056
+  },
+  "LITKU": {
+   "lat": 48.230528,
+   "lon": 19.598528
+  },
+  "LUCLA": {
+   "lat": 47.696194,
+   "lon": 19.542222
+  },
+  "NICRA": {
+   "lat": 47.356194,
+   "lon": 19.582722
+  },
+  "OCRIT": {
+   "lat": 47.335028,
+   "lon": 19.945389
+  },
+  "PUCOG": {
+   "lat": 47.415611,
+   "lon": 18.591889
+  },
+  "TPS": {
+   "lat": 47.49325,
+   "lon": 19.446222
+  },
+  "ULPAX": {
+   "lat": 47.525611,
+   "lon": 19.310194
+  },
+  "ULZAK": {
+   "lat": 46.994167,
+   "lon": 18.566944
+  },
+  "VAJDI": {
+   "lat": 47.375556,
+   "lon": 18.285833
+  },
+  "VETIK": {
+   "lat": 47.352778,
+   "lon": 20.2325
+  },
+  "WITRI": {
+   "lat": 48.148333,
+   "lon": 20.12
+  },
+  "ZURFA": {
+   "lat": 47.397778,
+   "lon": 19.845833
+  }
+ }
+}
