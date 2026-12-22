@@ -15,6 +15,8 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
   // (on Alpha) unless that is a long way round.
   const OTHER_COST_BEFORE = 4;
   const OTHER_COST_AFTER = 2;
+  // the lines into and out of the stands are no way through the apron
+  const STAND_COST = 20;
   const MIN_PIECE_LENGTH = 10; // a shorter stretch of a piece is only a junction
   const HOLD_REACH = 400; // the holding points of a runway end are this close to its threshold
   const WATCH_MS = 500;
@@ -106,6 +108,7 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     for (const path of data.paths) {
       if (path.kind === 'runway') continue;
       const name = path.kind === 'taxiway' && path.name ? path.name.toUpperCase() : null;
+      const lead = path.kind === 'leadin' || path.kind === 'leadout';
       if (name) taxiways.add(name);
       for (let i = 1; i < path.nodeIds.length; i++) {
         const ends = [path.nodeIds[i - 1], path.nodeIds[i]];
@@ -115,7 +118,7 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
           const b = at(v);
           const length = distance(a, b);
           if (!length) continue;
-          const leg = { index: list.length, v, a, b, length, name };
+          const leg = { index: list.length, v, a, b, length, name, lead };
           leg.dir = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
           list[list.length] = leg;
           if (!nodes.has(u)) nodes.set(u, []);
@@ -230,7 +233,7 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
       const now = met < via.length && isWord(leg.name, via[met]) ? met + 1 : met;
       const other = leg.name && !via.some(word => isWord(leg.name, word));
       const weight = now < via.length ? OTHER_COST_BEFORE : OTHER_COST_AFTER;
-      const total = cost + length * (other ? weight : 1);
+      const total = cost + length * (leg.lead ? STAND_COST : other ? weight : 1);
       const step = { leg, met: now, length, previous };
       const end = ends.get(leg.index);
       if (end !== undefined && now === via.length) {
