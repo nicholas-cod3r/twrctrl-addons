@@ -681,4 +681,4 @@ const acquireCore = part => {
   };
 };
 window.twrAddons.register('last-departure', 'Last departure', () => acquireCore('box'));
-window.twrAddons.register('strip-wait', 'Departure wait on the strip', () => acquireCore('wait'));
+window.twrAddons.register('strip-wait', 'Departure wait time', () => acquireCore('wait'));

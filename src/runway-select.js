@@ -1,5 +1,5 @@
-// Runway direction selector on the Select Airport screen, per airport
-window.twrAddons.register('runway-select', 'Runway direction selector', () => {
+// Runway setup: a direction selector on the Select Airport screen, per airport
+window.twrAddons.register('runway-select', 'Runway setup selector', () => {
   const { el, migrateKey, readJson, loadAirportFile, reportOnce, inMenu } = window.twrAddons;
   const { readStorage, saveStorage, saveJson, storageKeys } = window.twrAddons;
 

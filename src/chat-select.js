@@ -1,6 +1,6 @@
 // A click on the callsign in the radio window selects that aircraft,
 // like a click on the map or its strip
-window.twrAddons.register('chat-select', 'Select aircraft from radio chat', () => {
+window.twrAddons.register('chat-select', 'Select from radio chat', () => {
   const { addStyle, strips, commandLine } = window.twrAddons;
 
   const css = addStyle(`

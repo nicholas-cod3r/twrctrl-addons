@@ -9,7 +9,7 @@ Everything below can be switched on and off separately (see [Addons window](#add
 ### On the map
 
 - **Arrivals in pink.** The game paints arrivals and departures in the same color. The add-on shows arrivals in pink, so you can easily tell who is coming in and who is going out.
-- **Taxi route and your command.** Select an aircraft and you see the rest of its route on the map, with your command written next to it (runway, taxiways, hold short points). You can check that it goes where you meant it to, and you do not have to remember what you told it. After a `HOLD`, the route stays as a dashed line, so you know where it will continue.
+- **Taxi route on the map.** Select an aircraft and you see the rest of its route on the map, with your command written next to it (runway, taxiways, hold short points). You can check that it goes where you meant it to, and you do not have to remember what you told it. After a `HOLD`, the route stays as a dashed line, so you know where it will continue.
 
 ### On the flight strips
 
@@ -19,20 +19,19 @@ Everything below can be switched on and off separately (see [Addons window](#add
 
 ### Faster handling
 
-- **Select from the radio chat.** When a pilot calls, click the callsign in the RADIO window: the aircraft is selected and you can type the command right away. No more searching for it on the map or among the strips.
+- **Select from radio chat.** When a pilot calls, click the callsign in the RADIO window: the aircraft is selected and you can type the command right away. No more searching for it on the map or among the strips.
 - **Command autocomplete.** Where a taxiway is made of numbered pieces (A1, A2, ...), type just `A`, as on the radio ("via Alpha"): the pieces that the way to the runway or the stand needs are offered in faint letters (`31L A` offers `31L A7 A6 A5 A4 A3 A2`), and Tab writes them in. After a single piece (`P3`) the ones that follow it (`P2 P1`) are offered the same way. Where the way crosses a runway, `-31L` (runway in use) or `CROSS 31L` is included.
-- **Speed hotkey.** `F8` jumps between normal and the fastest simulation speed without clicking the rate button, so you can skip the quiet moments and slow down the instant something happens.
+- **Speed hotkey (F8).** `F8` jumps between normal and the fastest simulation speed without clicking the rate button, so you can skip the quiet moments and slow down the instant something happens.
 
 ### Timing and feedback
 
 - **Last departure.** A small box shows, for each runway, who last started the take-off roll and how long ago, with type, speed and wake category and SID. That is what you need to judge when the next one can go. It hides after 5 minutes or with its X. Drag it anywhere; double click puts it back.
-- **Seconds on the clock.** The game shows only hours and minutes. With seconds you can time clearances precisely.
-- **Penalties list.** All your penalties in one sidebar, each with the flight it happened with, which the game does not tell you. You can see what went wrong and avoid it next time.
+- **Clock seconds.** The game shows only hours and minutes. With seconds you can time clearances precisely.
+- **Penalties sidebar.** All your penalties in one sidebar, each with the flight it happened with, which the game does not tell you. You can see what went wrong and avoid it next time.
 
 ### Starting a game
 
-- **Choose the runway setup.** In the game you cannot pick the runways: they follow the random wind and the time of day. Here you choose the setup for each airport, so you can practice the one you want.
-- **Settings are remembered.** The airport and settings you last started with are filled in again, so you do not have to set them every time.
+- **Runway setup selector.** In the game you cannot pick the runways: they follow the random wind and the time of day. Here you choose the setup for each airport, so you can practice the one you want. The airport and settings you last started with are filled in again, so you do not have to set them every time.
 
 ### Addons window
 

@@ -1,5 +1,5 @@
 // Draw the remaining taxi route and the given command of the selected aircraft
-window.twrAddons.register('taxi-route', 'Taxi route and given command', () => {
+window.twrAddons.register('taxi-route', 'Taxi route on the map', () => {
   const { findIcao, loadAirportFile, hookRotate, guard, trackAircraft } = window.twrAddons;
   const { commandLine } = window.twrAddons;
 
