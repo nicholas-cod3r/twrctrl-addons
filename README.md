@@ -59,3 +59,7 @@ The map data is based on [OpenStreetMap](https://www.openstreetmap.org/copyright
 4. Confirm the installation, then reload the game.
 
 Install it from this URL rather than by loading a downloaded file into Violentmonkey: that way the extension knows where the script comes from and updates it when a new version is published.
+
+## License
+
+The code is under the [MIT license](LICENSE). The airport data in [airports/](airports/) is under the [Open Database License (ODbL)](airports/LICENSE).
