@@ -2065,6 +2065,59 @@ console.log(`arcs left out: ${arcsLeftOut}`);
     console.log(`runway turns at ${names.join('/')}: ${fixed} fixed`);
   }
 }
+// The line-up follows the taxiway of the given name onto the runway: A2 (at the 31L end) and B2 ran straight to the
+// centre line, so departures slowed down for a right-angled corner there. The piece between the branch of the arcs and
+// the runway is an unnamed fillet instead (the game keeps off a steep fillet where there is an arc), which keeps the
+// crossing over to the taxiway on the other side. Their arcs also ran a metre past their runway node and stepped back
+// onto it: the last piece pointed backwards, so the game did not take them for a line-up.
+{
+  const rwy = new Set(paths.filter(p => p.kind === 'runway').flatMap(p => p.nodeIds));
+  const at = (id, q) => dist(P(id), q) < 1;
+  const CROSSINGS = [
+    // END: where the two taxiways meet on the runway, BRANCH: where the (first) arc leaves the through taxiway
+    { through: 'A2', over: 'A1', arcs: 1, END: { x: -832, y: -676.4 }, BRANCH: { x: -775.1, y: -614 } },
+    { through: 'B2', over: 'B1', arcs: 2, END: { x: -1754.2, y: 166.3 }, BRANCH: { x: -1716.0, y: 207.7 } }
+  ];
+  for (const { through, over, arcs, END, BRANCH } of CROSSINGS) {
+    const way = paths.find(p => p.name === through && at(p.nodeIds[0], END) && p.nodeIds.some(id => at(id, BRANCH)));
+    const other = paths.find(p => p.name === over && at(p.nodeIds.at(-1), END));
+    const node = other?.nodeIds.find(id => rwy.has(id) && at(id, END));
+    if (!way || !node) throw new Error(`the crossing of ${through} and ${over} not found`);
+    while (other.nodeIds.at(-1) !== node) {
+      other.nodeIds.pop();
+      other.spans.pop();
+    }
+    const k = way.nodeIds.findIndex(id => at(id, BRANCH));
+    paths.push({
+      id: 'path_cr' + through.toLowerCase(),
+      kind: 'fillet',
+      name: freeName('crossing-' + through),
+      nodeIds: [node, way.nodeIds[k]],
+      spans: straight(2)
+    });
+    way.nodeIds = way.nodeIds.slice(k);
+    way.spans = way.spans.slice(k);
+
+    // an arc may start or end on the runway: atStart tells which, the two vertices next to it are compared
+    const stepsBack = (p, atStart) => {
+      const ids = atStart ? [...p.nodeIds].reverse() : p.nodeIds;
+      if (!rwy.has(ids.at(-1))) return false;
+      const [before, past, end] = ids.slice(-3).map(P);
+      return (past.x - before.x) * (end.x - past.x) + (past.y - before.y) * (end.y - past.y) < 0;
+    };
+    const near = paths.filter(p => p.kind === 'fillet' && p.nodeIds.length > 3 && p.nodeIds.some(id => way.nodeIds.includes(id)));
+    let fixed = 0;
+    for (const arc of near) {
+      for (const atStart of [true, false]) {
+        if (!stepsBack(arc, atStart)) continue;
+        arc.nodeIds.splice(atStart ? 1 : -2, 1);
+        arc.spans.splice(atStart ? 0 : -1, 1);
+        fixed++;
+      }
+    }
+    if (fixed !== arcs) throw new Error(`${through}: ${fixed} arcs step back, not ${arcs}`);
+  }
+}
 leadPaths.forEach((lp, i) => {
   const id = 'path_l' + i.toString(36).padStart(4, '0');
   paths.push({ id, kind: lp.kind, name: 'L' + (i >> 1), nodeIds: lp.ids, spans: straight(lp.ids.length) });
