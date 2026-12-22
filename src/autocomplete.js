@@ -100,6 +100,14 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     return found.filter(f => f.off < best + 1);
   };
 
+  // does the line turn sharper anywhere than a taxiway could?
+  const isHooked = points =>
+    points.slice(2).some((c, i) => {
+      const [a, b] = [points[i], points[i + 1]];
+      const dot = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
+      return dot < MAX_TURN_COS * distance(a, b) * distance(b, c);
+    });
+
   const build = data => {
     const at = id => [data.nodes[id].x, data.nodes[id].y];
     const list = [];
@@ -110,15 +118,20 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
       const name = path.kind === 'taxiway' && path.name ? path.name.toUpperCase() : null;
       const lead = path.kind === 'leadin' || path.kind === 'leadout';
       if (name) taxiways.add(name);
+      // some stands are entered round a loop, sharper than an aircraft turns on a taxiway
+      const hook = lead && isHooked(path.nodeIds.filter(id => data.nodes[id]).map(at));
       for (let i = 1; i < path.nodeIds.length; i++) {
         const ends = [path.nodeIds[i - 1], path.nodeIds[i]];
         if (!ends.every(id => data.nodes[id])) continue;
-        for (const [u, v] of [ends, [ends[1], ends[0]]]) {
+        // a lead-out only leaves its stand: coming in along it would be from the wrong side.
+        // A lead-in goes both ways, backwards it is the pushback
+        const ways = path.kind === 'leadout' ? [ends] : [ends, [ends[1], ends[0]]];
+        for (const [u, v] of ways) {
           const a = at(u);
           const b = at(v);
           const length = distance(a, b);
           if (!length) continue;
-          const leg = { index: list.length, v, a, b, length, name, lead };
+          const leg = { index: list.length, v, a, b, length, name, lead, hook };
           leg.dir = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
           list[list.length] = leg;
           if (!nodes.has(u)) nodes.set(u, []);
@@ -260,7 +273,9 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
       done.add(key);
       for (const next of from.get(step.leg.v) || []) {
         const turn = step.leg.dir[0] * next.dir[0] + step.leg.dir[1] * next.dir[1];
-        if (turn >= MAX_TURN_COS) reach(next, step.met, next.length, cost, step);
+        // a hooked stand is entered and followed as it is drawn, only not straight back
+        const hooked = next.hook && turn > -0.99;
+        if (turn >= MAX_TURN_COS || hooked) reach(next, step.met, next.length, cost, step);
       }
     }
     return null;
