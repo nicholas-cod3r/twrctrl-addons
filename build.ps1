@@ -59,16 +59,21 @@ $header = @"
 // ==/UserScript==
 "@
 
+# the version of the bundle and its kind, for the scripts that ask for them
+function Set-Tokens([string]$code) {
+    $code.Replace('__VERSION__', $Version).Replace('__BUILD__', $(if ($release) { 'release' } else { 'dev' }))
+}
+
 # one failing script must not stop the others
 $early = foreach ($script in Get-ChildItem (Join-Path $src 'early') -Filter '*.js' | Sort-Object Name) {
-    $code = [IO.File]::ReadAllText($script.FullName).Trim([char]0xFEFF).Trim()
+    $code = Set-Tokens ([IO.File]::ReadAllText($script.FullName).Trim([char]0xFEFF).Trim())
     "// ===== early/$($script.Name) =====`ntry {`n$code`n} catch (e) { console.error('$($script.BaseName):', e); }"
 }
 
 $parts = foreach ($script in $scripts) {
     $code = [IO.File]::ReadAllText((Join-Path $src $script)).Trim([char]0xFEFF).Trim()
     # the Options window shows the version of the bundle (common.js has the token)
-    $code = $code.Replace('__VERSION__', $Version).Replace('__BUILD__', $(if ($release) { 'release' } else { 'dev' }))
+    $code = Set-Tokens $code
     # when common.js gives way to another running copy of the add-ons (a dev build), the rest of the
     # bundle does not run either
     $guard = if ($script -eq 'common.js') { '' } else { 'if (!window.__twrAddonsYield) ' }

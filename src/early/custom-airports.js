@@ -35,7 +35,15 @@
   // the files whose content names the airport (.awxr and the .atfc, .anav, .aenv, .aprt files)
   const DATA_FILE = /\.(anav|aenv|aprt|atfc|awxr)$/i;
 
-  if (window.__twrCustomAirports) return; // another copy of the add-ons is at work
+  // only one copy may be at work (e.g. the released one and a dev build): a dev build takes over
+  // from a release, whichever of the two starts first. The build replaces the token, as in
+  // common.js.
+  const KIND = '__BUILD__'.startsWith('__') ? 'dev' : '__BUILD__';
+  const previous = window.__twrCustomAirports;
+  if (previous) {
+    if (KIND !== 'dev' || previous.kind === 'dev') return;
+    previous.stop?.();
+  }
 
   let base = DEFAULT_BASE;
   let enabled = [];
@@ -48,13 +56,20 @@
   }
   base = base.replace(/\/?$/, '/');
 
+  let stopped = false; // set by stop(), when another copy takes over
+
   // for the Airports tab of the Addons window: what there is, what was switched on when the page
   // loaded, and what of that got into the game's list or could not
   const info = {
     airports: CLONES.map(({ id, icao, name }) => ({ id, icao, name })),
     enabled,
     loaded: [],
-    failed: []
+    failed: [],
+    kind: KIND,
+    // a copy that takes over: this one's fetch only passes the requests on from then on
+    stop: () => {
+      stopped = true;
+    }
   };
   window.__twrCustomAirports = info;
   const active = CLONES.filter(c => enabled.includes(c.id));
@@ -203,6 +218,7 @@
   };
 
   window.fetch = async function (input, init) {
+    if (stopped) return originalFetch.call(this, input, init);
     try {
       const url = new URL(input instanceof Request ? input.url : String(input), location.href);
       if (url.origin === location.origin && url.pathname.startsWith(API)) {
