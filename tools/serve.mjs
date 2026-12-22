@@ -7,9 +7,8 @@
 //   http://127.0.0.1:8766/<name>.user.js   from dist/      (the dev build)
 //   http://127.0.0.1:8766/airports/...     from airports/  (the data of the custom airports)
 //
-// The custom airports (src/early/custom-airports.js) read their files from the address in localStorage
-// 'twrAddons:custom-airports:base'; for this server (run it once on twrctrl.com, in the console):
-//   localStorage.setItem('twrAddons:custom-airports:base', 'http://127.0.0.1:8766/airports/')
+// A dev build reads the files of the custom airports from here, a release from GitHub Pages
+// (src/early/custom-airports.js).
 //
 // It makes the dev build (build.ps1) when it starts and after every change in src/. With the loader
 // (http://127.0.0.1:8766/dev-loader.user.js) installed in Violentmonkey instead of the build itself,

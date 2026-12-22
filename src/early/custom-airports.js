@@ -12,14 +12,14 @@
 // Our own files are in <base>/<id>/: listing.json (name, position, preview card, and "own": the
 // extensions of the files that are ours) and the files themselves (<id>.anav, <id>.aprt,
 // <id>.atfc, <id>.awxr).
-// <base> is the address in localStorage 'twrAddons:custom-airports:base' (for development, a local
-// server), by default the GitHub Pages of the add-ons.
+// <base> follows the build: a release reads the GitHub Pages of the add-ons, a dev build the local
+// server (npm run dev), so what is in airports/ on the disk is what gets tested.
 // An airport is only there if it is switched on (Addons window, Airports tab); the ids are in
 // localStorage 'twrAddons:custom-airports:enabled'. With none, nothing is changed.
 (() => {
   const ENABLED_KEY = 'twrAddons:custom-airports:enabled';
-  const BASE_KEY = 'twrAddons:custom-airports:base';
-  const DEFAULT_BASE = 'https://nicholas-cod3r.github.io/twrctrl-addons/airports/';
+  const RELEASE_BASE = 'https://nicholas-cod3r.github.io/twrctrl-addons/airports/';
+  const DEV_BASE = 'http://127.0.0.1:8766/airports/';
   const API = '/api/airports/';
   const SOURCE = { id: 'lszh', icao: 'LSZH' };
   // the airports, and what is used where their listing.json says nothing
@@ -45,16 +45,14 @@
     previous.stop?.();
   }
 
-  let base = DEFAULT_BASE;
+  const base = KIND === 'dev' ? DEV_BASE : RELEASE_BASE;
   let enabled = [];
   try {
-    base = localStorage.getItem(BASE_KEY) || DEFAULT_BASE;
     const saved = JSON.parse(localStorage.getItem(ENABLED_KEY));
     if (Array.isArray(saved)) enabled = CLONES.map(c => c.id).filter(id => saved.includes(id));
   } catch (e) {
     console.warn('custom-airports: storage', e);
   }
-  base = base.replace(/\/?$/, '/');
 
   let stopped = false; // set by stop(), when another copy takes over
 
