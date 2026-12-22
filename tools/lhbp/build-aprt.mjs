@@ -63,9 +63,9 @@ const RUNWAY_FRAME_WIDTH = 68; // the darker grey frame around the runway (the p
 // (data/adc-holds.json, taxiway name -> [x, y]). Each is snapped to the taxiway of that name.
 const ADC_HOLDS = join(HERE, 'data', 'adc-holds.json');
 const HOLD_MARK_HALF_M = 24; // and reaches this far to each side of the taxiway centre line
-// The stands at the terminal buildings (T2 piers and walls) are gates: the aircraft is pushed back.
-// The cargo stands C1-C4 are pushed back as well, onto the lane E in the middle of their apron.
-const GATE_STANDS = new Set(['31', '32', '33', '34', '35', '36', '37', '38', '39', '39L', '39R', '42', '43', '44', '45', 'C1', 'C2', 'C3', 'C4']);
+// Gates are the stands of the Terminal 2 piers and walls that have a boarding bridge (PDC-2).
+// The cargo stands C1-C4 are stands: there is no building, though they are pushed back too.
+const GATE_STANDS = new Set(['31', '32', '33', '34', '35', '36', '37', '38', '39', '39L', '39R', '42', '43', '44', '45']);
 // Where the lane of a stand opens, read off the parking charts (PDC-2): the taxiway and the way the
 // stand faces away from the building. The directions are those of the chart picture (the runways
 // are horizontal in it) in local metres: up, down, left, right.
@@ -149,7 +149,7 @@ const distToWestEdge = p => {
   return best;
 };
 // R101-R105 (nose 291) get S through a pushBreak: without one the game offers only N and NW there. (A pushBreak SE, 156 deg from the nose, is not offered; S, 111 deg, is.)
-const PUSH_BREAKS = { 39: { dir: 'SW', at: 25 }, 43: { dir: 'NE', at: 25 }, R101: { dir: 'S', at: 25 }, R102: { dir: 'S', at: 25 }, R103: { dir: 'S', at: 25 }, R104: { dir: 'S', at: 25 }, R105: { dir: 'S', at: 25 }, G180: { dir: 'NW', at: 25 } };
+const PUSH_BREAKS = { 43: { dir: 'NE', at: 25 }, R101: { dir: 'S', at: 25 }, R102: { dir: 'S', at: 25 }, R103: { dir: 'S', at: 25 }, R104: { dir: 'S', at: 25 }, R105: { dir: 'S', at: 25 }, G180: { dir: 'NW', at: 25 } };
 // The small stands of Apron 1 beside A1 (PDC-1: G160-G162, G170-G172) are entered with a hook, not straight
 // from the taxiway: the aircraft stops with its nose towards A1 and its tail on the apron (not with its
 // body across A1), and leaves straight out onto A1 (they are no pushback stands).
@@ -191,6 +191,38 @@ const HOOK_STANDS = {
     line: [806, 358],
     arc: [[808, 300], [798, 250], [775, 208], [740, 172], [690, 150], [640, 133], [580, 126], [520, 125], [470, 130], [425, 145], [395, 170], [372, 200]]
   }
+};
+// Lead-ins that curve, traced off PDC-2 (pixels of a crop of the chart, x right and y down, anchored on the
+// point of 39R; the runways are horizontal in it). 39 and 39R leave H1 together, where H1 turns into H2, and
+// part after the trunk: 39R bends down to the pier, 39 goes round an S to its diagonal.
+const CHART_39R = { x: -181.3, y: -393.1, px: 375, py: 406, m: 0.442 };
+const from39 = ([px, py]) => {
+  const dx = (px - CHART_39R.px) * CHART_39R.m;
+  const up = (CHART_39R.py - py) * CHART_39R.m;
+  return [CHART_39R.x + dx * RIGHT.x + up * UP.x, CHART_39R.y + dx * RIGHT.y + up * UP.y];
+};
+const TRUNK_39 = [[278, 135], [295, 134.6], [308, 135.5], [322, 139], [338, 146], [351, 155], [363, 165]];
+const LEAD_CURVES = {
+  39: [...TRUNK_39, [375, 177], [386, 192], [393.5, 207], [398, 226], [402, 247], [407.5, 266], [415, 282], [425, 294], [440, 309]].map(from39),
+  '39R': [...TRUNK_39, [369, 174], [373, 185], [374.7, 198], [375, 214]].map(from39)
+};
+const LEAD_TW = /^H1$/;
+// The other branch of the Y (on the satellite picture; PDC-2 does not draw it): an arc from H2 that runs into
+// the trunk at the point after `at`. A bezier, from the node of H2 where its straight part begins.
+const LEAD_H2 = { at: 5, pts: [[325, 89], [325, 125], [339, 145], TRUNK_39[6]] };
+const h2Arc = () => {
+  const [a, b, c, d] = LEAD_H2.pts.map(from39);
+  return Array.from({ length: 7 }, (_, i) => {
+    const t = (i + 1) / 8;
+    return [0, 1].map(k => (1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t * t * c[k] + t ** 3 * d[k]);
+  });
+};
+const leadNodes = new Map(); // the lead-ins of the Y share their nodes
+let leadBranchesMade = false;
+const leadNode = ([x, y]) => {
+  const key = x.toFixed(1) + ' ' + y.toFixed(1);
+  if (!leadNodes.has(key)) leadNodes.set(key, addNode(x, y));
+  return leadNodes.get(key);
 };
 const BACK_LANE = { stands: ['G160', 'G161', 'G162'], tail: 20, joinAhead: 24 };
 // G152-G155 (PDC-1) are not entered from the lane G straight: a dashed lane leaves G west of the end of the island
@@ -1234,9 +1266,10 @@ const aipStands = JSON.parse(readFileSync(AIP_STANDS, 'utf8')).stands;
 const aipRefs = new Set(aipStands.map(a => a.ref));
 const aip = [];
 for (const a of aipStands) {
-  // 36L and 36R are other ways of using the space of stand 36: only 36 is a stand of its own
+  // 36L and 36R are other ways of using the space of stand 36: only 36 is a stand of its own.
+  // 39R is not one of these: it is a place of its own at the pier, with its own boarding bridge.
   const base = a.ref.match(/^(.*\d)[LR]$/)?.[1];
-  if (base && aipRefs.has(base)) continue;
+  if (base && aipRefs.has(base) && a.ref !== '39R') continue;
   if (LEFT_OUT.has(a.ref)) continue;
   aip.push({ ...toXY(a.lat, a.lon), ref: a.ref, gate: GATE_STANDS.has(a.ref), zone: a.zone, size: a.size, paveSize: a.paveSize, traffic: a.traffic });
 }
@@ -1489,7 +1522,12 @@ const lane15Ids = route => {
 for (const s of kept) {
   const route = LANE15.routes[s.ref];
   const routeIds = route && lane15Ids(route);
-  const hit = route ? null : accessSegment(s) || bestSegment(s);
+  const lead = LEAD_CURVES[s.ref];
+  const hit = route
+    ? null
+    : lead
+      ? nearestSegment({ x: lead[0][0], y: lead[0][1] }, line => line.kind !== 'taxiway' || !LEAD_TW.test(line.name))
+      : accessSegment(s) || bestSegment(s);
   if (!hit && !route) {
     skipped++;
     continue;
@@ -1513,7 +1551,9 @@ for (const s of kept) {
   // stand has a lead-in and a lead-out (the aircraft leaves on its own power)
   const hook = HOOK_STANDS[s.ref];
   const backLane = BACK_LANE.stands.includes(s.ref);
-  standPaving.push({ a: spot, b: P(attach), w: PAVED_WIDTH[s.paveSize || s.size || 'C'] || 42, cut: hit ? cutOf(hit, spot) : null, back: hook ? 36 : backLane ? BACK_LANE.tail + 4 : undefined });
+  // (39R: the paving is straight up to where the bend begins; that of 39 is its diagonal, to the taxiway)
+  const paveTo = s.ref === '39R' ? { x: lead.at(-1)[0], y: lead.at(-1)[1] } : P(attach);
+  standPaving.push({ a: spot, b: paveTo, w: PAVED_WIDTH[s.paveSize || s.size || 'C'] || 42, cut: hit && !lead ? cutOf(hit, spot) : null, back: hook ? 36 : backLane ? BACK_LANE.tail + 4 : undefined });
   const pushBreak = PUSH_BREAKS[s.ref];
   if (hook || backLane) {
     // the nose is towards the taxiway: u points from the dot to the point where the lane meets it
@@ -1580,6 +1620,25 @@ for (const s of kept) {
     leadPaths.push({ kind: 'leadin', ids: [...ids, standNode] });
   } else if (route) {
     leadPaths.push({ kind: 'leadin', ids: [...routeIds, standNode] });
+  } else if (lead) {
+    // A Y of lead-ins: the stem of each gate, and once the two branches to H1 and to H2. The game pushes
+    // back along lead-ins only, to the first node with a taxi line on it, so the aircraft ends up on H1 or
+    // on H2, far from the building. No taxi line and no pushBreak may sit where the branches meet: the
+    // push would end there. (Two whole lead-ins of a gate with a shared trunk froze the game on load.)
+    const split = LEAD_H2.at + 1;
+    if (!leadBranchesMade) {
+      leadBranchesMade = true;
+      const [hx, hy] = from39(LEAD_H2.pts[0]);
+      const fromH2 = nodeAt(nearestSegment({ x: hx, y: hy }, line => line.kind !== 'taxiway' || line.name !== 'H2'), STAND_REUSE_NODE_M);
+      const toH2 = [fromH2, ...h2Arc().map(leadNode), leadNode(lead[split])];
+      // The facing of each end is given: the game then offers it without its checks of the turns, which the S
+      // of 39 fails for a heavy.
+      leadPaths.push({ kind: 'leadin', ids: [attach, ...lead.slice(1, split + 1).map(leadNode)], pushBreakAt: attach, pushDir: 'SE' });
+      leadPaths.push({ kind: 'leadin', ids: toH2, pushBreakAt: fromH2, pushDir: 'SW' });
+      // the paving under the arc from H2
+      for (let i = 0; i + 1 < toH2.length; i++) standPaving.push({ a: { ...P(toH2[i]) }, b: { ...P(toH2[i + 1]) }, w: 24, cut: null });
+    }
+    leadPaths.push({ kind: 'leadin', ids: [...lead.slice(split).map(leadNode), standNode] });
   } else if (pushBreak) {
     const a = P(attach);
     const t = Math.min(pushBreak.at / (dist(a, spot) || 1), 0.9);
