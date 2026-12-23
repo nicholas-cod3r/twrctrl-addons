@@ -590,8 +590,9 @@
   //   register(id, label, start)          add an add-on; start() returns the function that stops it
   //   features, isEnabled, setEnabled, onChange   what the Options window shows and switches
   //   version, kind, shutdown             this copy of the add-ons
-  //   taxiPreview                         { cs, points }: the way autocomplete offers, taxi-route
-  //                                       draws it
+  //   taxiPreview                         { cs, points, crossings }: the way autocomplete
+  //                                       offers, taxi-route draws it. A crossing of a runway:
+  //                                       { points, stop: { at, dir } | null (not held short) }
   const api = {
     isAircraft,
     aircraftOfStrip,

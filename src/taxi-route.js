@@ -5,6 +5,9 @@ window.twrAddons.register('taxi-route', 'Taxi route on the map', () => {
 
   const COLOR = '#4fd1ff';
   const OFFER_COLOR = '#ff8a80'; // unlike the game's own green of the route being typed
+  const CROSSING_COLOR = '#ff4a3d'; // the runway crossings on the offered way: a stronger red
+  const BAND_WIDTH = 11; // of the faint band of the offered way, and of its crossings
+  const STOP_HALF = 11; // half the length of the stop bar on the screen
   const HEADING_EPSILON = 1e-9;
   const TAXIWAY_RELOAD_MS = 3000;
   const TAXIWAY_MAX_DIST = 3; // how close a route piece has to run to a taxiway
@@ -315,9 +318,31 @@ window.twrAddons.register('taxi-route', 'Taxi route on the map', () => {
     pen.fill();
   };
 
+  // where the offered way runs across a runway it is drawn solid, over the width of the runway,
+  // and a short bar marks the holding point where the aircraft is to stop
+  const drawCrossings = (crossings, toScreen) => {
+    pen.strokeStyle = CROSSING_COLOR;
+    pen.lineCap = 'butt';
+    pen.globalAlpha = 1;
+    for (const { points, stop } of crossings) {
+      pen.lineWidth = BAND_WIDTH;
+      pen.beginPath();
+      for (const point of points) pen.lineTo(...toScreen(point));
+      pen.stroke();
+      if (!stop) continue;
+      const [x, y] = toScreen(stop.at);
+      const [dx, dy] = stop.dir;
+      pen.lineWidth = 4;
+      pen.beginPath();
+      pen.moveTo(x - dy * STOP_HALF, y + dx * STOP_HALF);
+      pen.lineTo(x + dy * STOP_HALF, y - dx * STOP_HALF);
+      pen.stroke();
+    }
+  };
+
   // the way of the offered, not yet accepted command (from the autocomplete add-on): a dashed line
   // on a wide faint one, with a dot where it ends
-  const drawPreview = ({ points }, ref) => {
+  const drawPreview = ({ points, crossings }, ref) => {
     const toScreen = ([x, y]) => [(x - ref.x) * scale + ref.sx, (y - ref.y) * scale + ref.sy];
     const dpr = canvas.width / canvas.clientWidth;
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -328,7 +353,7 @@ window.twrAddons.register('taxi-route', 'Taxi route on the map', () => {
     pen.beginPath();
     for (const point of points) pen.lineTo(...toScreen(point));
     pen.globalAlpha = 0.2;
-    pen.lineWidth = 11;
+    pen.lineWidth = BAND_WIDTH;
     pen.setLineDash([]);
     pen.stroke();
     pen.globalAlpha = 0.7;
@@ -339,6 +364,7 @@ window.twrAddons.register('taxi-route', 'Taxi route on the map', () => {
     pen.beginPath();
     pen.arc(...toScreen(points.at(-1)), 5, 0, 2 * Math.PI);
     pen.fill();
+    drawCrossings(crossings || [], toScreen);
     pen.globalAlpha = 1;
   };
 

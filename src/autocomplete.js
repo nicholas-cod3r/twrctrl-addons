@@ -1,26 +1,51 @@
-// "31L A" instead of "31L A7 A6 A5 A4 A3 A2": where a letter has no taxiway of its own, only
-// numbered pieces (A1, A2, ...), the pieces that the shortest way to the destination runs along are
-// offered in the command line, in a fainter color, and Tab writes them in. After a piece (P3) the
-// ones that follow it on the way (P2 P1) are offered the same way, and after any taxiway the
-// numbered pieces that come next.
-// Where the way crosses a runway, "-31L" (the runway is in use) or "CROSS 31L" is written between.
+// The rest of a taxi clearance, offered in the command line in a fainter color: once the
+// destination is typed ("31L", "GATE R278"), the taxiways of a short and simple way there, and
+// after a typed taxiway the ones that follow it. Tab writes them all in, Ctrl+→ only the next word.
+// Where the way runs into a runway, "-31L" (the runway is in use) or "CROSS 31L" is written
+// between, and the taxi route add-on marks the crossing on the map.
 window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
   const { findIcao, loadAirportFile, guard, commandLine, plainKey, el } = window.twrAddons;
   const { strips, aircraftOfStrip, createListWatcher } = window.twrAddons;
 
   const RELOAD_MS = 3000;
-  const MAX_TURN_COS = Math.cos((100 * Math.PI) / 180); // an aircraft cannot turn sharper
-  // How much a metre costs on a taxiway that was not typed: before the typed ones are reached
-  // they should be taken only if there is no other way; after that the way still stays on them
-  // (on Alpha) unless that is a long way round.
-  const OTHER_COST_BEFORE = 4;
-  const OTHER_COST_AFTER = 2;
-  // the lines into and out of the stands are no way through the apron
-  const STAND_COST = 20;
-  const MIN_PIECE_LENGTH = 10; // a shorter stretch of a piece is only a junction
-  const HOLD_REACH = 400; // the holding points of a runway end are this close to its threshold
+  // an aircraft does not turn sharper than the first angle; where there is no way like that, the
+  // second one is tried (the game allows up to 160°)
+  const TURN_LIMITS = [100, 150].map(degrees => Math.cos((degrees * Math.PI) / 180));
+  // off the line of a stand it may turn sharper: some join the apron at more than a right angle
+  const LEAD_TURN = Math.cos((120 * Math.PI) / 180);
+  // the lines this much farther than the closest one are still under the aircraft where it starts.
+  // One of these is taken instead where the aircraft faces that much closer along it
+  const START_SPREAD = 3;
+  const START_ANGLE = (20 * Math.PI) / 180;
+  const AWAY_COST = 100000; // in metres: more than any way
+  // turning off the runway the aircraft is still on both lines where they part, as long as they
+  // are this close to each other; the game takes either of them
+  const VACATE_SPREAD = 10;
+  // what a metre costs on a taxiway that was not typed, before the typed ones are reached: they
+  // should be taken only if there is no other way
+  const OTHER_COST = 4;
+  // what turning off to a taxiway of another letter costs, in metres: the way stays on one (on
+  // Alpha) unless that is a long way round
+  const CHANGE_COST = 150;
+  const STAND_COST = 20; // the lines into and out of the stands are no way through the apron
+  // the game wants even a few metres of a taxiway named; only a shorter stretch than this is
+  // nothing but the point where two of them meet
+  const MIN_PIECE_LENGTH = 1;
+  const HOLD_REACH = 400; // a holding point sees its runway this far ahead
+  // the holding points this much farther from the threshold than the nearest one are still for the
+  // full length of the runway
+  const HOLD_SPREAD = 100;
+  const MARK_REACH = 8; // the game takes a holding point onto a line this close to it
+  const ON_POINT = 2; // a leg running this close by a point of the map goes past it
+  const ON_LINE = 0.5; // a node this close to a straight span of another path is a junction on it
+  const HOLD_BEHIND = 15; // an aircraft stopped at a holding point may be this far beyond it
+  const RUNWAY_HALF_WIDTH = 30; // an aircraft this close to the centre line is on the runway
+  const EXIT_REACH = 100; // an exit starts this close to the centre line
   const WATCH_MS = 500;
-  const RUNWAY_MARGIN = 100; // a way passing this close beyond the end of a runway crosses it too
+  // the curves of the paths are cut into straight pieces: an arc at every so much of its angle,
+  // a cubic curve into so many
+  const ARC_STEP = Math.PI / 18;
+  const CURVE_PIECES = 8;
 
   // ---- the game's aircraft ----
   // Only the objects of the game's own list are used: it makes copies of them too, and those stay
@@ -49,41 +74,39 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
   };
   const watchTimer = setInterval(guard('autocomplete', watchList), WATCH_MS);
 
-  // ---- the ACTV marks of the map ----
-  // The game writes the name of a runway end on the map, and "(ACTV ...)" under it if the runway
-  // is in use. It draws these into a canvas of its own that is not on the page, and only when the
-  // map changes, so the calls of every canvas are watched and the last state is kept.
-  const marked = new Map(); // '31L' -> is it marked
-  let runwayLabel = null; // the runway name drawn last: { end, x }
-  const canvasProto = CanvasRenderingContext2D.prototype;
-  const originalFillText = canvasProto.fillText;
+  // ---- the runways in use ----
+  // The game collects them into a Map of its own, '31L' -> 'ARR', 'DEP' or 'MIXED', anew all the
+  // time, and writes "(ACTV ...)" on the airport map by it. It writes only the names that are in
+  // view, so the Map itself is taken.
+  let inUse = new Map();
+  const mapProto = Map.prototype;
+  const originalSet = mapProto.set;
   let watching = true;
-  const watchedFillText = function (...args) {
-    originalFillText.apply(this, args);
-    if (!watching) return;
-    const [text, x] = args;
-    if (/^\d\d[LRC]?$/.test(text)) {
-      runwayLabel = { end: text, x };
-      marked.set(text, false);
-    } else if (runwayLabel?.x === x && String(text).startsWith('(ACTV')) {
-      marked.set(runwayLabel.end, true);
+  const watchedSet = function (key, value) {
+    if (watching && (value === 'DEP' || value === 'ARR' || value === 'MIXED')) {
+      if (/^\d\d[LRC]?$/.test(key)) inUse = this;
     }
+    return originalSet.call(this, key, value);
   };
-  canvasProto.fillText = watchedFillText;
+  mapProto.set = watchedSet;
 
   // ---- the airport ----
   // in the coordinates of the airport file
   let shift = { x: 0, y: 0 };
-  let legs = []; // the straight pieces of the paths, each in both directions
+  let legs = []; // the straight pieces of the paths, in the directions they may be taken
   let from = new Map(); // node id -> the legs that start there
   let taxiwayNames = new Set(); // the names of the taxiways
   let letters = new Set(); // those that only have numbered pieces
-  let holds = new Map(); // '31L' -> [[x, y], ...]
-  let stands = new Map(); // 'G150' -> [x, y]
-  let runways = []; // { ends: ['31L', '13R'], points: [[x, y], [x, y]] }
+  let holds = []; // the holding points: { point, dir (towards the runway), runway }
+  let goals = new Map(); // '31L' -> its holding points
+  let stands = new Map(); // 'G150' -> { point }
+  let runways = []; // { ends: ['31L', '13R'], points: [a, b], a, b, length }
+
   let loadedIcao = null;
 
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
   // the point of a leg closest to p: its distance, and how far along the leg it is (0..1)
   const project = (p, { a, b, length }) => {
@@ -94,45 +117,183 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
   };
 
   // the legs running closest by the point (both directions)
-  const legsAt = p => {
+  const legsAt = (p, spread = 1) => {
     const found = legs.map(leg => ({ leg, ...project(p, leg) }));
     const best = Math.min(...found.map(f => f.off));
-    return found.filter(f => f.off < best + 1);
+    return found.filter(f => f.off < best + spread);
   };
+
+  const familyOf = name => name.replace(/\d+$/, ''); // A for A7
 
   // does the line turn sharper anywhere than a taxiway could?
   const isHooked = points =>
     points.slice(2).some((c, i) => {
       const [a, b] = [points[i], points[i + 1]];
-      const dot = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
-      return dot < MAX_TURN_COS * distance(a, b) * distance(b, c);
+      const turn = dot([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
+      return turn < TURN_LIMITS[0] * distance(a, b) * distance(b, c);
     });
 
-  const build = data => {
+  // the runway a holding point without a name faces: the first one straight ahead of it
+  const runwayAhead = ({ point, dir }) => {
+    let best = HOLD_REACH;
+    let found;
+    for (const runway of runways) {
+      const along = [runway.b[0] - runway.a[0], runway.b[1] - runway.a[1]];
+      const to = [runway.a[0] - point[0], runway.a[1] - point[1]];
+      const cross = dir[0] * along[1] - dir[1] * along[0];
+      if (!cross) continue;
+      const far = (to[0] * along[1] - to[1] * along[0]) / cross; // from the point to the runway
+      const where = (to[0] * dir[1] - to[1] * dir[0]) / cross; // 0..1 between its ends
+      if (far > 0 && far < best && where > -0.05 && where < 1.05) {
+        best = far;
+        found = runway;
+      }
+    }
+    return found;
+  };
+
+  // the points of a span of a path from p to q: a straight one, an arc (its bulge is the tangent
+  // of a quarter of its angle, positive counterclockwise) or a cubic curve
+  const spanPoints = (p, q, span) => {
+    const cut = (count, pointAt) =>
+      Array.from({ length: count + 1 }, (_, i) => {
+        if (!i) return p;
+        return i === count ? q : pointAt(i / count);
+      });
+    if (span?.type === 'arc' && span.bulge) {
+      const k = (1 - span.bulge ** 2) / (4 * span.bulge);
+      const x = (p[0] + q[0]) / 2 - (q[1] - p[1]) * k; // the centre
+      const y = (p[1] + q[1]) / 2 + (q[0] - p[0]) * k;
+      const radius = distance([x, y], p);
+      const start = Math.atan2(p[1] - y, p[0] - x);
+      const sweep = 4 * Math.atan(span.bulge);
+      return cut(Math.ceil(Math.abs(sweep) / ARC_STEP), t => [
+        x + radius * Math.cos(start + sweep * t),
+        y + radius * Math.sin(start + sweep * t)
+      ]);
+    }
+    if (span?.type === 'curve') {
+      const { c1, c2 } = span;
+      return cut(CURVE_PIECES, t => {
+        const u = 1 - t;
+        const weights = [u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3];
+        const corners = [p, [c1.x, c1.y], [c2.x, c2.y], q];
+        return [0, 1].map(j => weights.reduce((sum, weight, i) => sum + weight * corners[i][j], 0));
+      });
+    }
+    return [p, q];
+  };
+
+  // node id -> how many steps along the lead-outs it is from a stand
+  const stepsFromStands = data => {
+    const next = new Map();
+    const link = (u, v) => {
+      if (!next.has(u)) next.set(u, []);
+      next.get(u)[next.get(u).length] = v;
+    };
+    for (const path of data.paths) {
+      if (path.kind !== 'leadout') continue;
+      for (let i = 1; i < path.nodeIds.length; i++) {
+        link(path.nodeIds[i - 1], path.nodeIds[i]);
+        link(path.nodeIds[i], path.nodeIds[i - 1]);
+      }
+    }
+    const steps = new Map((data.gates || []).map(gate => [gate.nodeId, 0]));
+    const queue = [...steps.keys()];
+    for (let i = 0; i < queue.length; i++) {
+      for (const node of next.get(queue[i]) || []) {
+        if (steps.has(node)) continue;
+        steps.set(node, steps.get(queue[i]) + 1);
+        queue[queue.length] = node;
+      }
+    }
+    return steps;
+  };
+
+  // the nodes lying on the span from a to b, in order along it: the paths meet there too, also
+  // where the node is not one of this path
+  const nodesOn = (nodes, a, b) => {
+    const span = { a, b, length: distance(a, b) };
+    if (!(span.length > 2 * ON_LINE)) return [];
+    const found = [];
+    for (const [id, point] of nodes) {
+      const { t, off } = project(point, span);
+      const inside = Math.min(t, 1 - t) * span.length > ON_LINE;
+      if (off < ON_LINE && inside) found[found.length] = { t, node: [id, point] };
+    }
+    return found.sort((one, other) => one.t - other.t).map(one => one.node);
+  };
+
+  // the straight pieces of a path: [[from id, from point], [to id, to point], back]. `back`: it
+  // is a lead-out drawn towards its stand
+  const piecesOf = (data, path, steps, nodes) => {
     const at = id => [data.nodes[id].x, data.nodes[id].y];
+    const pieces = [];
+    for (let i = 1; i < path.nodeIds.length; i++) {
+      const [first, last] = [path.nodeIds[i - 1], path.nodeIds[i]];
+      if (!data.nodes[first] || !data.nodes[last]) continue;
+      const points = spanPoints(at(first), at(last), path.spans?.[i - 1]);
+      const back = path.kind === 'leadout' && steps.get(last) < steps.get(first);
+      const idOf = k => {
+        if (!k) return first;
+        return k === points.length - 1 ? last : `${path.id}/${i}/${k}`;
+      };
+      const chain = points.map((point, k) => [idOf(k), point]);
+      if (points.length === 2) chain.splice(1, 0, ...nodesOn(nodes, ...points));
+      for (let k = 1; k < chain.length; k++) {
+        pieces[pieces.length] = [chain[k - 1], chain[k], back];
+      }
+    }
+    return pieces;
+  };
+
+  // `pack`: what the game makes of the airport file, its marks in its own coordinates
+  const build = (data, pack) => {
+    const { points } = pack;
+    const at = id => [data.nodes[id].x, data.nodes[id].y];
+    // a mark of the game: where it is, and the direction it faces
+    const markOf = p => {
+      const bearing = (p.protectBearing * Math.PI) / 180;
+      return {
+        point: [p.x + shift.x, -(p.y + shift.y)],
+        dir: [Math.cos(bearing), -Math.sin(bearing)]
+      };
+    };
+    // the one-way marks: they may not be passed in the direction they face
+    const closed = points.filter(p => p.kind === 'no_entry').map(markOf);
+    const isClosed = leg =>
+      closed.some(({ point, dir }) => {
+        const { t, off } = project(point, leg);
+        return off < ON_POINT && t < 0.999 && dot(leg.dir, dir) > 0;
+      });
+
     const list = [];
     const nodes = new Map();
     const taxiways = new Set();
-    for (const path of data.paths) {
-      if (path.kind === 'runway') continue;
+    const steps = stepsFromStands(data);
+    const paths = data.paths.filter(path => path.kind !== 'runway');
+    const used = [...new Set(paths.flatMap(path => path.nodeIds))]
+      .filter(id => data.nodes[id])
+      .map(id => [id, at(id)]);
+    for (const path of paths) {
       const name = path.kind === 'taxiway' && path.name ? path.name.toUpperCase() : null;
       const lead = path.kind === 'leadin' || path.kind === 'leadout';
       if (name) taxiways.add(name);
+      const pieces = piecesOf(data, path, steps, used);
+      if (!pieces.length) continue;
       // some stands are entered round a loop, sharper than an aircraft turns on a taxiway
-      const hook = lead && isHooked(path.nodeIds.filter(id => data.nodes[id]).map(at));
-      for (let i = 1; i < path.nodeIds.length; i++) {
-        const ends = [path.nodeIds[i - 1], path.nodeIds[i]];
-        if (!ends.every(id => data.nodes[id])) continue;
+      const hook = lead && isHooked([pieces[0][0][1], ...pieces.map(piece => piece[1][1])]);
+      for (const [start, stop, back] of pieces) {
         // a lead-out only leaves its stand: coming in along it would be from the wrong side.
         // A lead-in goes both ways, backwards it is the pushback
-        const ways = path.kind === 'leadout' ? [ends] : [ends, [ends[1], ends[0]]];
-        for (const [u, v] of ways) {
-          const a = at(u);
-          const b = at(v);
+        const outward = back ? [stop, start] : [start, stop];
+        const ways = path.kind === 'leadout' ? [outward] : [outward, [stop, start]];
+        for (const [[u, a], [v, b]] of ways) {
           const length = distance(a, b);
           if (!length) continue;
-          const leg = { index: list.length, v, a, b, length, name, lead, hook };
+          const leg = { index: list.length, v, a, b, length, name, lead, hook, holds: [] };
           leg.dir = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+          if (isClosed(leg)) continue;
           list[list.length] = leg;
           if (!nodes.has(u)) nodes.set(u, []);
           nodes.get(u)[nodes.get(u).length] = leg;
@@ -150,7 +311,7 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     stands = new Map(
       (data.gates || [])
         .filter(gate => data.nodes[gate.nodeId])
-        .map(gate => [String(gate.label).toUpperCase(), at(gate.nodeId)])
+        .map(gate => [String(gate.label).toUpperCase(), { point: at(gate.nodeId) }])
     );
     const pairs = new Map(); // '31L-13R' -> its runway ends
     for (const end of data.runwayEnds || []) {
@@ -160,25 +321,51 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     }
     runways = [...pairs.values()]
       .filter(pair => pair.length === 2)
-      .map(pair => ({
-        ends: pair.map(e => String(e.end).toUpperCase()),
-        points: pair.map(e => at(e.nodeId))
-      }));
-    holds = new Map();
-    const marks = (data.polygons || []).filter(p => p.surface === 'markHold' && p.rwy);
+      .map(pair => {
+        const [a, b] = pair.map(e => at(e.nodeId));
+        const ends = pair.map(e => String(e.end).toUpperCase());
+        const length = distance(a, b);
+        const across = [(a[1] - b[1]) / length, (b[0] - a[0]) / length]; // a unit sideways
+        // half the width: by the outline the game draws, if there is one
+        const ring = pack.runwayOutlines?.find(one => one.rwy === pair[0].rwy)?.ring;
+        const offs = ring?.map(([x, y]) =>
+          Math.abs(dot([x + shift.x - a[0], -(y + shift.y) - a[1]], across))
+        );
+        const half = offs ? Math.max(...offs) : RUNWAY_HALF_WIDTH;
+        return { ends, points: [a, b], a, b, length, across, half };
+      });
+
+    holds = [];
+    for (const p of points.filter(one => one.kind === 'hold')) {
+      const hold = markOf(p);
+      const names = p.rwy ? p.rwy.toUpperCase().split('-') : [];
+      hold.runway =
+        (names.length && runways.find(r => names.every(end => r.ends.includes(end)))) ||
+        runwayAhead(hold);
+      if (!hold.runway) {
+        // some marks face away from the runway they guard
+        hold.dir = [-hold.dir[0], -hold.dir[1]];
+        hold.runway = runwayAhead(hold);
+      }
+      if (!hold.runway) continue;
+      holds[holds.length] = hold;
+      // the game bends the nearest line through the point: the legs of that line go past it
+      for (const { leg, t, off } of legsAt(hold.point)) {
+        if (off < MARK_REACH) leg.holds[leg.holds.length] = { hold, t };
+      }
+    }
+    goals = new Map();
     for (const end of data.runwayEnds || []) {
       if (!data.nodes[end.nodeId]) continue;
+      const name = String(end.end).toUpperCase();
       const threshold = at(end.nodeId);
-      const points = marks
-        .filter(mark => mark.rwy === end.rwy)
-        .map(mark => {
-          const [first, last] = [mark.pts[0], mark.pts.at(-1)];
-          return [(first.x + last.x) / 2, (first.y + last.y) / 2];
-        })
-        .sort((a, b) => distance(a, threshold) - distance(b, threshold));
-      // the ones near the threshold, else the nearest one
-      const near = points.filter((p, i) => !i || distance(p, threshold) < HOLD_REACH);
-      if (near.length) holds.set(String(end.end).toUpperCase(), near);
+      const sorted = holds
+        .filter(hold => hold.runway.ends.includes(name))
+        .sort((a, b) => distance(a.point, threshold) - distance(b.point, threshold));
+      // the ones for the full length: the intersections further along are not offered
+      const far = hold => distance(hold.point, threshold);
+      const near = sorted.filter(hold => far(hold) <= far(sorted[0]) + HOLD_SPREAD);
+      if (near.length) goals.set(name, near);
     }
   };
 
@@ -186,14 +373,13 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     const icao = findIcao();
     if (!icao || icao === loadedIcao) return;
     loadedIcao = icao;
-    marked.clear();
     try {
       const response = await loadAirportFile(icao, 'aprt');
       if (!response) throw new Error('the airport file is not there');
       const data = await response.json();
-      // what the game's coordinates of the aircraft are shifted by
-      shift = window.airportProjectToPack(data, icao).metaObj.shift;
-      build(data);
+      const pack = window.airportProjectToPack(data, icao).metaObj;
+      shift = pack.shift; // what the game's coordinates of the aircraft are shifted by
+      build(data, pack);
     } catch (e) {
       console.warn('autocomplete: the airport could not be loaded', e);
     }
@@ -228,39 +414,98 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
 
   // is the taxiway the word of the command? (a letter stands for all its pieces)
   const isWord = (name, word) =>
-    name === word || (letters.has(word) && name?.replace(/\d+$/, '') === word);
+    name === word || (letters.has(word) && !!name && familyOf(name) === word);
+  const isTaxiway = word => taxiwayNames.has(word) || letters.has(word);
 
-  // the legs of the shortest way from the aircraft to one of the goal points, along the taxiways
-  // of `via` in this order; null if there is none
-  const route = (aircraft, goals, via) => {
-    const start = [aircraft.x + shift.x, -(aircraft.y + shift.y)];
+  const positionOf = aircraft => [aircraft.x + shift.x, -(aircraft.y + shift.y)];
+
+  // the runway the aircraft is rolling on (not one it is crossing)
+  const runwayUnder = (position, heading) =>
+    runways.find(runway => {
+      const { t, off } = project(position, runway);
+      const along = dot(heading, [runway.b[0] - runway.a[0], runway.b[1] - runway.a[1]]);
+      return off < RUNWAY_HALF_WIDTH && t > 0 && t < 1 && Math.abs(along) > 0.7 * runway.length;
+    });
+
+  // the first legs of the exit leading off the runway, ahead of the aircraft on it
+  const exitLegs = (runway, exit, position, heading) => {
+    const offCentre = p => project(p, runway).off;
+    const found = legs.filter(
+      leg =>
+        isWord(leg.name, exit) &&
+        offCentre(leg.a) < EXIT_REACH &&
+        offCentre(leg.b) > offCentre(leg.a) + 0.01 && // away from it, if only just
+        dot([leg.a[0] - position[0], leg.a[1] - position[1]], heading) > 0
+    );
+    const nearest = Math.min(...found.map(leg => distance(leg.a, position)));
+    return found.filter(leg => distance(leg.a, position) < nearest + 1).map(leg => ({ leg, t: 0 }));
+  };
+
+  // the exit the game has planned for an aircraft that has landed: by its VACATE command, or the
+  // one it picked itself
+  const plannedExit = ({ landing, vacateVia }) => {
+    const exit = landing?.cmdExit || landing?.exit;
+    const name = landing ? !exit?.rwyEnd && (exit?.tag || exit?.name) : vacateVia;
+    return name ? String(name).toUpperCase() : null;
+  };
+
+  // where the way leaves the runway: at the exit typed first, else at the planned one. The letter
+  // of the planned one alone ("Y" for Y5) is what follows it, not another exit
+  const offRunway = (aircraft, runway, typed, position, heading) => {
+    const planned = plannedExit(aircraft);
+    const letter = planned && planned !== typed && familyOf(planned) === typed;
+    const own = typed && !letter ? exitLegs(runway, typed, position, heading) : [];
+    return own.length || !planned ? own : exitLegs(runway, planned, position, heading);
+  };
+
+  // where the way starts: [{ leg, t, cost }]
+  const startsOf = (aircraft, exit, turnCos) => {
+    const position = positionOf(aircraft);
     const heading = [Math.cos(aircraft.hdg), -Math.sin(aircraft.hdg)];
-    const ends = new Map(); // leg index -> how far along it the goal is
-    for (const goal of goals) {
-      for (const { leg, t } of legsAt(goal)) ends.set(leg.index, t);
+    const runway = runwayUnder(position, heading);
+    if (runway) return offRunway(aircraft, runway, exit, position, heading);
+    const aheadOf = found => found.filter(({ leg }) => dot(leg.dir, heading) >= turnCos);
+    if (aircraft.landing || aircraft.vacatedFrom) {
+      const on = aheadOf(legsAt(position, VACATE_SPREAD));
+      if (on.length) return on;
     }
+    const closest = legsAt(position);
+    const near = aheadOf(closest).length ? aheadOf(closest) : closest;
+    // pushed back it may stand between the branches of the line of its stand, the one it faces
+    // along a little farther than the other
+    const angle = ({ leg }) => Math.acos(Math.max(-1, Math.min(1, dot(leg.dir, heading))));
+    const least = found => Math.min(...found.map(angle));
+    const wide = aheadOf(legsAt(position, START_SPREAD));
+    if (!(least(wide) < least(near) - START_ANGLE)) return near;
+    const facing = wide.filter(one => angle(one) <= least(wide) + START_ANGLE);
+    // the closest ones are kept for where those lead nowhere
+    return facing.concat(near.map(one => ({ ...one, cost: AWAY_COST })));
+  };
+
+  // the legs of the shortest way from the starts to one of the ends, along the taxiways of `via`
+  // in this order; null if there is none
+  const search = (starts, ends, via, turnCos) => {
     const heap = [];
     const done = new Set();
-    // step: a leg of the way, met: how many words of `via` it has been along
-    const reach = (leg, met, length, cost, previous) => {
-      const now = met < via.length && isWord(leg.name, via[met]) ? met + 1 : met;
-      const other = leg.name && !via.some(word => isWord(leg.name, word));
-      const weight = now < via.length ? OTHER_COST_BEFORE : OTHER_COST_AFTER;
-      const total = cost + length * (leg.lead ? STAND_COST : other ? weight : 1);
-      const step = { leg, met: now, length, previous };
+    // step: a leg of the way, met: how many words of `via` it has been along, family: the letter
+    // of its last taxiway
+    const reach = (leg, length, cost, previous) => {
+      let met = previous?.met || 0;
+      if (met < via.length && isWord(leg.name, via[met])) met++;
+      const family = leg.name ? familyOf(leg.name) : previous?.family;
+      const change = previous?.family && family !== previous.family ? CHANGE_COST : 0;
+      const other = met < via.length && leg.name && !via.some(word => isWord(leg.name, word));
+      const weight = leg.lead ? STAND_COST : other ? OTHER_COST : 1;
+      const total = cost + change + length * weight;
+      const step = { leg, met, family, length, previous };
       const end = ends.get(leg.index);
-      if (end !== undefined && now === via.length) {
-        heapAdd(heap, [total - length * (1 - end), { ...step, arrived: true, end }]);
+      // on the first leg the goal has to be ahead
+      if (end !== undefined && met === via.length && end >= 1 - length / leg.length - 0.01) {
+        heapAdd(heap, [total - length * weight * (1 - end), { ...step, arrived: true, end }]);
       }
       heapAdd(heap, [total, step]);
     };
-    const near = legsAt(start);
-    const ahead = near.filter(
-      ({ leg }) => leg.dir[0] * heading[0] + leg.dir[1] * heading[1] >= MAX_TURN_COS
-    );
-    for (const { leg, t } of ahead.length ? ahead : near) {
-      reach(leg, 0, leg.length * (1 - t), 0, null);
-    }
+    for (const { leg, t, cost = 0 } of starts) reach(leg, leg.length * (1 - t), cost, null);
     while (heap.length) {
       const [cost, step] = heapTake(heap);
       if (step.arrived) {
@@ -268,15 +513,33 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
         for (let s = step; s; s = s.previous) way.unshift(s);
         return way;
       }
-      const key = step.leg.index + ':' + step.met;
+      const key = step.leg.index + ':' + step.met + ':' + step.family;
       if (done.has(key)) continue;
       done.add(key);
       for (const next of from.get(step.leg.v) || []) {
-        const turn = step.leg.dir[0] * next.dir[0] + step.leg.dir[1] * next.dir[1];
+        const turn = dot(step.leg.dir, next.dir);
         // a hooked stand is entered and followed as it is drawn, only not straight back
         const hooked = next.hook && turn > -0.99;
-        if (turn >= MAX_TURN_COS || hooked) reach(next, step.met, next.length, cost, step);
+        const off = step.leg.lead && !next.lead;
+        const limit = off ? Math.min(turnCos, LEAD_TURN) : turnCos;
+        if (turn >= limit || hooked) reach(next, next.length, cost, step);
       }
+    }
+    return null;
+  };
+
+  // the way of the aircraft to the goal of the command along the typed taxiways
+  const route = (aircraft, goal, via) => {
+    const ends = new Map(); // leg index -> how far along it the goal is
+    for (const { point, dir } of goal.points) {
+      for (const { leg, t } of legsAt(point)) {
+        // a holding point is reached from the taxiway side, facing the runway
+        if (!dir || dot(leg.dir, dir) > 0) ends.set(leg.index, t);
+      }
+    }
+    for (const turnCos of TURN_LIMITS) {
+      const way = search(startsOf(aircraft, via[0], turnCos), ends, via, turnCos);
+      if (way) return way;
     }
     return null;
   };
@@ -292,211 +555,248 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     return strip ? findAircraft(watcher.lists(), strip) : null;
   };
 
-  // which side of the runway the point is (-1 or 1); 0 on its line or far beyond its ends
-  const side = ([x, y], { points: [a, b] }) => {
-    const length = distance(a, b);
-    const dx = (b[0] - a[0]) / length;
-    const dy = (b[1] - a[1]) / length;
-    const along = (x - a[0]) * dx + (y - a[1]) * dy;
-    if (along < -RUNWAY_MARGIN || along > length + RUNWAY_MARGIN) return 0;
-    const off = (x - a[0]) * dy - (y - a[1]) * dx;
-    return Math.abs(off) < 1 ? 0 : Math.sign(off);
-  };
-
-  // what a way runs along, in order: { name } of a taxiway (a stretch that is only a junction
-  // does not count; `last` is the index of its last leg), and { runway, point } where it crosses
-  const stretchesOf = way => {
-    const stretches = [];
-    const sides = new Map(); // runway -> the side the way was last on
-    for (const [index, { leg, length }] of way.entries()) {
-      if (leg.name) {
-        const last = stretches.at(-1);
-        if (last?.name === leg.name) {
-          last.length += length;
-          last.last = index;
-        } else {
-          stretches[stretches.length] = { name: leg.name, length, last: index };
-        }
-      }
-      for (const runway of runways) {
-        const before = side(leg.a, runway) || sides.get(runway);
-        const now = side(leg.b, runway);
-        if (before && now && before !== now) {
-          stretches[stretches.length] = { runway, point: leg.b };
-        }
-        if (now || before) sides.set(runway, now || before);
-      }
-    }
-    return stretches.filter(s => s.runway || s.length > MIN_PIECE_LENGTH);
-  };
-
-  // the runway ends named by the ATIS or marked ACTV on the map
-  const endsInUse = () => {
-    const atis = document.getElementById('wxAtisText')?.textContent || '';
-    const named = atis.match(/RWYS?\s+\d\d[LRC]?(\s*(,|AND|\/)\s*\d\d[LRC]?)*/g) || [];
-    const used = new Set(named.flatMap(text => text.match(/\d\d[LRC]?/g)));
-    for (const [end, active] of marked) {
-      if (active) used.add(end);
-    }
-    return used;
-  };
-
-  // the words for crossing a runway: hold short of it if it is in use
-  const crossing = ({ runway, point }) => {
-    const gap = i => distance(runway.points[i], point);
-    const end = runway.ends[gap(0) <= gap(1) ? 0 : 1];
-    const used = endsInUse();
-    return runway.ends.some(one => used.has(one)) ? ['-' + end] : ['CROSS', end];
-  };
+  // at a gate the aircraft is pushed back first: a taxi way from there would be wrong
+  const atGate = aircraft =>
+    strips().some(
+      strip =>
+        strip.dataset.cs === aircraft.cs &&
+        strip.querySelector('.strip-pos')?.textContent.startsWith('AT GATE')
+    );
 
   // where the command goes: { points, path: the index of the first taxiway word }
   const destination = words => {
-    if (holds.has(words[1])) return { points: holds.get(words[1]), path: 2 };
+    if (goals.has(words[1])) return { points: goals.get(words[1]), path: 2 };
     if (words[1] === 'GATE' || words[1] === 'STAND') {
-      const label = words[2];
-      const point = stands.get(label) || stands.get('G' + label);
-      if (point) return { points: [point], path: 3 };
+      const stand = stands.get(words[2]) || stands.get('G' + words[2]);
+      if (stand) return { points: [stand], path: 3 };
     }
     return null;
   };
 
-  // the points of a way up to the end of its leg `last`, in the coordinates of the game. It
-  // starts where the game's own line of the typed command ends: where the way reaches the last of
-  // the `typed` taxiways, or at the aircraft if there is none.
-  const pointsOf = (aircraft, way, typed, last) => {
-    const toGame = ([x, y]) => [x - shift.x, -y - shift.y];
-    const first = typed ? way.findIndex(step => step.met >= typed) : 0;
-    const points = [first > 0 ? toGame(way[first].leg.a) : [aircraft.x, aircraft.y]];
-    for (const { leg, arrived, end } of way.slice(Math.max(first, 0), last + 1)) {
-      const t = arrived ? end : 1;
-      points[points.length] = toGame([
-        leg.a[0] + (leg.b[0] - leg.a[0]) * t,
-        leg.a[1] + (leg.b[1] - leg.a[1]) * t
-      ]);
+  // the runway ends named by the ATIS or counted as in use by the game
+  const endsInUse = () => {
+    const atis = document.getElementById('wxAtisText')?.textContent || '';
+    const named = atis.match(/RWYS?\s+\d\d[LRC]?(\s*(,|AND|\/)\s*\d\d[LRC]?)*/g) || [];
+    const used = new Set(named.flatMap(text => text.match(/\d\d[LRC]?/g)));
+    for (const end of inUse.keys()) used.add(end);
+    return used;
+  };
+
+  // the word for crossing a runway: hold short of it if it is in use
+  const crossingWord = ({ runway, hold }) => {
+    const gap = i => distance(runway.points[i], hold.point);
+    const end = runway.ends[gap(0) <= gap(1) ? 0 : 1];
+    const used = endsInUse();
+    return runway.ends.some(one => used.has(one)) ? '-' + end : 'CROSS ' + end;
+  };
+
+  // the holding points a step of the way goes past, in order. Not the one the way ends at
+  const holdsPassed = (way, index) => {
+    const { leg, length, end = 1 } = way[index];
+    const last = way.at(-1);
+    const goal = between(last.leg.a, last.leg.b, last.end);
+    // one at the start of a leg was passed on the leg before, except on the first one
+    const begin = index ? Math.min(0.5, leg.length / 2) / leg.length : 1 - length / leg.length;
+    const passed = leg.holds
+      .filter(({ t }) => t >= begin && t <= end)
+      .sort((a, b) => a.t - b.t)
+      .map(({ hold }) => hold);
+    if (!index) {
+      // the aircraft may be stopped just beyond a holding point
+      const position = between(leg.a, leg.b, begin);
+      const behind = holds.filter(
+        ({ point, dir }) =>
+          distance(point, position) < HOLD_BEHIND &&
+          dot([point[0] - position[0], point[1] - position[1]], leg.dir) < 0 &&
+          Math.abs(dot(dir, leg.dir)) > 0.7
+      );
+      passed.unshift(...behind);
     }
+    return passed.filter(hold => distance(hold.point, goal) > MARK_REACH);
+  };
+
+  // what a way runs along, in order: { name, last (the index of its last leg) } of a taxiway, and
+  // { crossing } where it runs into a runway past a holding point. A stretch that is only a
+  // junction does not count, unless it was typed.
+  const stretchesOf = (way, via) => {
+    const stretches = [];
+    const inside = new Map(); // runway -> the crossing the way is in
+    for (const [index, { leg, length }] of way.entries()) {
+      for (const hold of holdsPassed(way, index)) {
+        const inward = dot(leg.dir, hold.dir) > 0;
+        const crossing = inside.get(hold.runway);
+        if (inward && !crossing) {
+          const entry = { runway: hold.runway, hold, index };
+          inside.set(hold.runway, entry);
+          stretches[stretches.length] = { crossing: entry };
+        } else if (!inward && crossing) {
+          crossing.leave = { index, point: hold.point };
+          inside.delete(hold.runway);
+        }
+      }
+      if (!leg.name) continue;
+      const last = stretches.at(-1);
+      if (last?.name === leg.name) {
+        last.length += length;
+        last.last = index;
+      } else {
+        stretches[stretches.length] = { name: leg.name, length, last: index };
+      }
+    }
+    return stretches.filter(s => s.crossing || s.length > MIN_PIECE_LENGTH || via.includes(s.name));
+  };
+
+  // ---- the map ----
+  const toGame = ([x, y]) => [x - shift.x, -y - shift.y];
+  const endOf = ({ leg, arrived, end }) => (arrived ? between(leg.a, leg.b, end) : leg.b);
+
+  // the points of the way in the coordinates of the game. It starts where the game's own line of
+  // the typed command ends: at the leg `first`, or at the aircraft.
+  const pointsOf = (aircraft, way, first) => {
+    const points = [first ? toGame(way[first].leg.a) : [aircraft.x, aircraft.y]];
+    // off a runway the way starts at the beginning of the exit, ahead of the aircraft
+    if (!first && way[0].length === way[0].leg.length) points[1] = toGame(way[0].leg.a);
+    for (let i = first; i < way.length; i++) points[points.length] = toGame(endOf(way[i]));
     return points;
   };
 
-  // the pieces for the letter at words[at]: { words, cs, points (the way to their end) }, null if
-  // they cannot be told. Without a letter: the pieces that come next, whatever their letter is
-  const expand = (words, at, letter) => {
-    const goal = destination(words);
-    const aircraft = aircraftOf(words[0]);
-    if (!goal || !aircraft || at < goal.path || (letter && !letters.has(letter))) return null;
-    // words that are no taxiway (holds short, unfinished ones) do not bind the way
-    const via = words.slice(goal.path).filter(word => taxiwayNames.has(word) || letters.has(word));
-    const way = route(aircraft, goal.points, via);
-    if (!way) return null;
-    // only what follows the taxiway typed before directly: skipping one in between would give
-    // a command that does not hold together
-    const stretches = stretchesOf(way);
-    const previous = words.slice(goal.path, at).findLast(word => via.includes(word));
-    let first = letter ? stretches.findIndex(s => isWord(s.name, letter)) : -1;
-    if (previous) {
-      const last = stretches.findLastIndex(s => isWord(s.name, previous));
-      if (last < 0) return null;
-      first = last + 1;
-    } else if (!letter) {
-      return null;
-    } else if (stretches[first - 1]?.runway) {
-      first--;
+  // the part of the piece from p to q that is within the width of the runway, else null
+  const withinWidth = ({ a, across, half }, p, q) => {
+    const at = dot([p[0] - a[0], p[1] - a[1]], across);
+    const change = dot([q[0] - p[0], q[1] - p[1]], across);
+    if (!change) return Math.abs(at) < half ? [p, q] : null;
+    const cuts = [(-half - at) / change, (half - at) / change];
+    const start = Math.max(0, Math.min(...cuts));
+    const stop = Math.min(1, Math.max(...cuts));
+    return start < stop ? [between(p, q, start), between(p, q, stop)] : null;
+  };
+
+  // the line of a crossing: the way across the width of the runway, from the holding point on
+  const crossingLine = (way, { runway, hold, index, leave }) => {
+    const points = [];
+    let previous = hold.point;
+    for (let i = index; i < way.length; i++) {
+      const next = i === leave?.index ? leave.point : endOf(way[i]);
+      const part = withinWidth(runway, previous, next);
+      if (part) {
+        if (!points.length) points[0] = part[0];
+        points[points.length] = part[1];
+      } else if (points.length) break; // it is over the runway
+      if (i === leave?.index) break;
+      previous = next;
     }
-    if (first < 0) return null;
-    const family =
-      letter ||
-      stretches
-        .slice(first)
-        .find(s => s.name)
-        ?.name.replace(/\d+$/, '');
-    if (!letters.has(family)) return null;
-    // a runway crossing typed already, after that taxiway, is not written again
-    const typed = words.slice(previous ? words.lastIndexOf(previous, at - 1) + 1 : goal.path, at);
-    const result = [];
-    let crossings = [];
+    return points.map(toGame);
+  };
+
+  // what the way still needs after the first `at` words of the command, as a list of words
+  // ("CROSS 31L" is one), and how it looks on the map. `letter`: a family typed in place of its
+  // pieces. null if it cannot be told.
+  const expand = (words, at, letter) => {
+    const goal = destination(words.slice(0, at));
+    const aircraft = aircraftOf(words[0]);
+    if (!goal || !aircraft || atGate(aircraft)) return null;
+    // words that are no taxiway (holds short, unfinished ones) do not bind the way
+    const typed = words.slice(goal.path, at);
+    const taxiways = typed.filter(isTaxiway);
+    const via = letter ? [...taxiways, letter] : taxiways;
+    const way = route(aircraft, goal, via);
+    if (!way) return null;
+    const stretches = stretchesOf(way, via);
+
+    // only what follows the taxiway typed last
+    const previous = taxiways.at(-1);
+    const reached = taxiways.length ? way.findIndex(step => step.met >= taxiways.length) : 0;
+    let first = 0;
+    if (previous) {
+      first = stretches.findIndex(s => s.last >= reached && isWord(s.name, previous)) + 1;
+      if (!first) return null;
+    }
+    if (letter) {
+      // the taxiway the aircraft is on need not be written
+      const here = way[0].leg.name;
+      while (stretches[first]?.name === here && !isWord(here, letter)) first++;
+      if (!isWord(stretches[first]?.name, letter)) return null;
+    }
+
+    // A crossing is written once: the runway words typed already stand for the crossings of that
+    // runway in order, wherever they are among the taxiways. One that is not typed is offered even
+    // if it comes before the taxiway typed last: a holding point may be right where that begins
+    const written = new Map(); // runway -> how many of its crossings the way has had
+    const found = [];
+    const crossings = [];
     let last = previous;
-    let lastLeg = 0;
-    for (const stretch of stretches.slice(first)) {
-      if (stretch.runway) {
-        const done = stretch.runway.ends.some(
-          end => typed.includes(end) || typed.includes('-' + end)
-        );
-        if (!done) crossings = crossing(stretch);
-      } else if (!isWord(stretch.name, family)) {
-        break;
-      } else {
-        // a crossing is only written with what follows it
-        for (const word of crossings) result[result.length] = word;
-        if (stretch.name !== last) result[result.length] = stretch.name;
-        crossings = [];
-        last = stretch.name;
-        lastLeg = stretch.last;
+    for (const [i, { crossing, name }] of stretches.entries()) {
+      if (crossing) {
+        const { runway, hold, index } = crossing;
+        const nth = written.get(runway) || 0;
+        written.set(runway, nth + 1);
+        const own = typed.filter(word => runway.ends.includes(word.replace('-', '')))[nth];
+        const word = own || crossingWord(crossing);
+        if (!own) found[found.length] = word;
+        if (index < reached) continue;
+        const [x, y] = way[index].leg.dir;
+        crossings[crossings.length] = {
+          points: crossingLine(way, crossing),
+          stop: word.startsWith('-') ? { at: toGame(hold.point), dir: [x, -y] } : null
+        };
+      } else if (i >= first && name !== last) {
+        found[found.length] = name;
+        last = name;
       }
     }
-    if (!result.length) return null;
+
     return {
-      words: result,
-      letter: family,
+      words: found,
       cs: aircraft.cs,
-      points: pointsOf(
-        aircraft,
-        way,
-        words.slice(goal.path, at).filter(word => via.includes(word)).length,
-        lastLeg
-      )
+      points: pointsOf(aircraft, way, reached),
+      crossings
     };
   };
 
-  // ---- the command line ----
-  // the letter written out last: how many words stand before it, and the words put in its place
-  let written = null;
-
-  // a word typed after the written pieces tells better where they have to end
-  const adjust = input => {
-    if (!written) return;
-    const words = input.value.trim().toUpperCase().split(/\s+/);
-    const { at, letter, names } = written;
-    if (names.some((name, i) => words[at + i] !== name)) {
-      written = null;
-      return;
+  // the offer made of what was found: `typed` is the start of it that is in the line already,
+  // `gap` comes before it. { add, next (only its first word), cs, points, crossings }
+  const addition = (found, typed, gap = '') => {
+    const text = found?.words.join(' ');
+    if (!text?.startsWith(typed) || text === typed) return null;
+    let end = 0; // of the first word that is not typed in full
+    for (const word of found.words) {
+      end += (end ? 1 : 0) + word.length;
+      if (end > typed.length) break;
     }
-    const after = words.slice(at + names.length);
-    if (!after.length) return;
-    const short = [...words.slice(0, at), letter, ...after];
-    const better = expand(short, at, letter)?.words;
-    if (!better || better.join(' ') === names.join(' ')) return;
-    const space = /\s$/.test(input.value) ? ' ' : '';
-    input.value = [...words.slice(0, at), ...better, ...after].join(' ') + space;
-    written = { at, letter, names: better };
+    const { cs, points, crossings } = found;
+    const add = gap + text.slice(typed.length);
+    return { add, next: gap + text.slice(typed.length, end), cs, points, crossings };
   };
 
-  // what can be added after the line as it is now: { add, at, letter, words, cs, points }, else
-  // null
+  // what can be added after the line as it is now, else null
   const suggest = input => {
     const { value } = input;
     if (input.selectionStart !== value.length) return null; // only at the end of the line
     const words = value.trim().toUpperCase().split(/\s+/);
-    const word = words.at(-1);
+    const goal = destination(words);
+    if (!goal) return null;
     const spaced = /\s$/.test(value);
-    // a letter being typed: its pieces, the first of which starts with what was typed
-    if (!spaced && letters.has(word)) {
-      const found = expand(words, words.length - 1, word);
-      if (!found) return null;
-      const add = found.words.join(' ').slice(word.length);
-      return { ...found, at: words.length - 1, add };
+    const gap = spaced ? '' : ' ';
+    const word = words.at(-1);
+    const before = words.length - 1;
+    // the destination alone: the whole way
+    if (words.length === goal.path) return addition(expand(words, words.length), '', gap);
+    // after "CROSS" the runway comes
+    if (word === 'CROSS') return addition(expand(words, before), spaced ? 'CROSS ' : 'CROSS');
+    // a hold short or a crossing that is complete
+    const name = word.slice(1);
+    const held =
+      words.at(-2) === 'CROSS' ||
+      (word.startsWith('-') && (taxiwayNames.has(name) || goals.has(name)));
+    if (!spaced && !held) {
+      // a word being typed: is it the start of what comes here?
+      const completed = addition(expand(words, before), word);
+      if (completed) return completed;
+      // else a letter alone stands for the way along its pieces
+      if (letters.has(word)) return addition(expand(words, before, word), word);
     }
-    // after a taxiway: what comes next, first the further pieces of the same letter
-    const at = words.length;
-    const piece = word.match(/^([A-Z]{1,2})\d+$/)?.[1];
-    const after = ['CROSS', '-'].some(start => word.startsWith(start)) || /^\d/.test(word);
-    if (!after && !taxiwayNames.has(word)) return null;
-    let found = letters.has(piece) && expand([...words, piece], at, piece);
-    if (!found) {
-      // asked again with the letter, so the way stays on it as if it had been typed
-      const next = expand(words, at);
-      found = next && expand([...words, next.letter], at, next.letter);
-    }
-    if (!found) return null;
-    return { ...found, at, add: (spaced ? '' : ' ') + found.words.join(' ') };
+    if (!held && !taxiwayNames.has(word)) return null;
+    return addition(expand(words, words.length), '', gap);
   };
 
   // ---- the offer ----
@@ -521,12 +821,7 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
   const compute = input => {
     computedFor = input.value;
     const found = suggest(input);
-    offered = found && {
-      value: input.value,
-      add: found.add,
-      cs: found.cs,
-      points: found.points
-    };
+    offered = found && { ...found, value: input.value };
   };
   const showOffer = () => {
     const input = commandLine();
@@ -559,24 +854,23 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     WATCH_MS
   );
 
-  // in the capture phase on window: the game then reads the line already corrected
+  // in the capture phase on window, before the game changes the mirror
   const onInput = guard('autocomplete', e => {
     const input = commandLine();
-    if (e.target !== input) return;
-    if (!/^delete/.test(e.inputType || '')) adjust(input);
-    offer(input);
+    if (e.target === input) offer(input);
   });
 
-  // Tab takes the offer; without one it is left to the game
+  // Tab takes the whole offer, Ctrl+→ its next word; without an offer the keys are the game's
   const onKeyDown = guard('autocomplete', e => {
     const input = commandLine();
-    if (e.target !== input || !plainKey(e, 'Tab') || offered?.value !== input.value) return;
+    if (e.target !== input || offered?.value !== input.value) return;
+    const one = e.code === 'ArrowRight' && e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
+    if (!one && !plainKey(e, 'Tab')) return;
     const found = suggest(input); // anew: the aircraft may have moved on since
     if (!found) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    input.value += found.add;
-    written = { at: found.at, letter: found.letter, names: found.words };
+    input.value += one ? found.next : found.add;
     offered = null;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -591,7 +885,7 @@ window.twrAddons.register('autocomplete', 'Command autocomplete', () => {
     mirrorWatcher.disconnect();
     watching = false;
     // if something else wrapped it after us, ours stays as a harmless pass-through
-    if (canvasProto.fillText === watchedFillText) canvasProto.fillText = originalFillText;
+    if (mapProto.set === watchedSet) mapProto.set = originalSet;
     ghost.remove();
     window.twrAddons.taxiPreview = null;
     commandLine()?.style.removeProperty('padding-right');

@@ -20,7 +20,7 @@ Everything below can be switched on and off separately (see [Addons window](#add
 ### Faster handling
 
 - **Select from radio chat.** When a pilot calls, click the callsign in the RADIO window: the aircraft is selected and you can type the command right away. No more searching for it on the map or among the strips.
-- **Command autocomplete.** Where a taxiway is made of numbered pieces (A1, A2, ...), type just `A`, as on the radio ("via Alpha"): the pieces that the way to the runway or the stand needs are offered in faint letters (`31L A` offers `31L A7 A6 A5 A4 A3 A2`), and Tab writes them in. After a single piece (`P3`) the ones that follow it (`P2 P1`) are offered the same way. Where the way crosses a runway, `-31L` (runway in use) or `CROSS 31L` is included.
+- **Command autocomplete.** Type where the aircraft has to go (`16`, `GATE A49`), and a suggested route appears after it in light letters (at Zurich, after `16` you may see `D E E2`). Press Tab to accept all of it, or Ctrl+→ to accept only the next word. If you want another route, type a taxiway, and the rest of the route is suggested from there (after `16 D H` you see `J C E E2`). If the route crosses a runway, you will see `-10` if the runway is in use, otherwise `CROSS 10`.
 - **Speed hotkey (F8).** `F8` jumps between normal and the fastest simulation speed without clicking the rate button, so you can skip the quiet moments and slow down the instant something happens.
 
 ### Timing and feedback
