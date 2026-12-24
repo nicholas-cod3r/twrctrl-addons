@@ -70,7 +70,7 @@ window.twrAddons.register('runway-select', 'Runway setup selector', () => {
   // selectable options, all taken from the .anav file: each config, followed by its variants
   const options = configs =>
     [...new Set(configs.map(c => c.name))].flatMap(name => {
-      // drop `when` so a time-of-day config (e.g. LSZH) can be picked at any time
+      // drop `when` so a time-of-day config can be picked at any time
       const list = configs.filter(c => c.name === name).map(({ when, ...c }) => c);
       const variants = list.flatMap(c => (c.variants || []).map(v => merge(c, v)));
       const all = [
