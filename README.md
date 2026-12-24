@@ -35,15 +35,7 @@ Everything below can be switched on and off separately (see [Addons window](#add
 
 ### Addons window
 
-The ADDONS button on the title screen (or `F9` at any time) opens a window where you can switch each feature and extra airport on or off. Your choice is saved in the browser.
-
-## Extra airports
-
-The add-on brings airports the game does not have. They are off after the installation: switch one on in the Addons window, on the Airports tab, then press Apply (the page reloads).
-
-- **LHBP, Budapest Liszt Ferenc International Airport**
-
-The map data is based on [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, available under the Open Database License (ODbL).
+The ADDONS button on the title screen (or `F9` at any time) opens a window where you can switch each feature on or off (your choice is saved in the browser) and see which extra airports are installed.
 
 ## Install
 
@@ -59,6 +51,18 @@ The map data is based on [OpenStreetMap](https://www.openstreetmap.org/copyright
 4. Confirm the installation, then reload the game.
 
 Install it from this URL rather than by loading a downloaded file into Violentmonkey: that way the extension knows where the script comes from and updates it when a new version is published.
+
+### Extra airports
+
+There are airports the game does not have. Each is a userscript of its own that works only with the add-on, so install the add-on first (the steps above). Then, for each airport you want, install its script the same way, from its address, and reload the game. To remove an airport, switch its script off or delete it in Violentmonkey.
+
+- **LHBP, Budapest Liszt Ferenc International Airport**
+
+  ```
+  https://nicholas-cod3r.github.io/twrctrl-addons/airport-lhbp.user.js
+  ```
+
+The map data is based on [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, available under the Open Database License (ODbL).
 
 ## License
 

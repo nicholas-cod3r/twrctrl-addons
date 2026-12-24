@@ -1,5 +1,6 @@
 # Run it by hand from the Actions tab (Run workflow) to make a release. It builds the userscript,
-# creates the tag, publishes the release, and puts the file on GitHub Pages, which is the address
+# creates the tag, publishes the release, and puts the files (the add-ons and
+# one per airport) on GitHub Pages, which is the address
 # Violentmonkey installs and updates from (a release asset has no CORS headers, so Violentmonkey
 # cannot fetch it). The version is the number after the previous release
 # unless you type one in; it has to be higher than the previous release, because that is what
@@ -71,11 +72,7 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" dist/bundle.user.js --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
-
-      # the data of the custom airports, next to the script that asks for it
-      - name: Add the airports
-        run: cp -r airports dist/airports
+        run: gh release create "v$VERSION" dist/bundle.user.js dist/airport-*.user.js --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
 
       - name: Upload the file for GitHub Pages
         uses: actions/upload-pages-artifact@v5

@@ -1,15 +1,13 @@
 // Options window: an ADDONS button on the title screen (and F9 any time) opens a window with two
-// tabs: the add-ons (Features) and our own airports (Airports), each to switch on and off
+// tabs: the add-ons (Features), each to switch on and off, and the installed airports (Airports)
 window.twrAddons.register('options', 'Options', () => {
   const { el, inMenu, isShown, features, isEnabled, setEnabled, onChange, version } =
     window.twrAddons;
-  const { Z_TOP, plainKey, readJson, saveJson, addStyle } = window.twrAddons;
-  const AIRPORTS_KEY = 'twrAddons:custom-airports:enabled'; // read by src/early/custom-airports.js
+  const { Z_TOP, plainKey, addStyle } = window.twrAddons;
 
   const ACCENT = '#4fd1a1';
   const BUTTON_COLOR = '#cfd8d4';
   const BUTTON_BORDER = 'rgba(255,255,255,.25)';
-  const WARNING_COLOR = '#ffb454';
   const TITLE_CHECK_MS = 200;
 
   // ---- ADDONS button, only on the title screen (the one with the SELECT AIRPORT button) ----
@@ -80,47 +78,7 @@ window.twrAddons.register('options', 'Options', () => {
   );
   panel.append(header, tabs, list, footer);
 
-  const actionButton = (label, color) =>
-    el(
-      'button',
-      `padding:5px 14px;cursor:pointer;border-radius:6px;background:none;font:inherit;
-      color:${color};border:1px solid ${color}`,
-      label,
-      { type: 'button' }
-    );
-
-  // ---- the warning before a reload, on top of the window ----
-  const warning = el(
-    'div',
-    `position:absolute;inset:0;display:none;justify-content:center;align-items:center;
-    background:rgba(0,0,0,.5)`
-  );
-  const warningBox = el(
-    'div',
-    `width:min(340px,88vw);padding:16px;border-radius:10px;background:#0d1512;color:#dfe8e4;
-    border:1px solid ${WARNING_COLOR};box-shadow:0 10px 40px rgba(0,0,0,.6);
-    font:14px/1.4 sans-serif`
-  );
-  const showWarning = shown => {
-    warning.style.display = shown ? 'flex' : 'none';
-  };
-  const cancelButton = actionButton('Cancel', BUTTON_COLOR);
-  cancelButton.onclick = () => showWarning(false);
-  const okButton = actionButton('OK', WARNING_COLOR);
-  okButton.onclick = () => location.reload();
-  const warningButtons = el('div', 'display:flex;justify-content:flex-end;gap:8px;margin-top:16px');
-  warningButtons.append(cancelButton, okButton);
-  warningBox.append(
-    el('div', `font-weight:bold;margin-bottom:8px;color:${WARNING_COLOR}`, '\u26a0 Warning'),
-    el('div', '', 'The page reloads to apply the change. A running game is lost.'),
-    warningButtons
-  );
-  warning.append(warningBox);
-  warning.onpointerdown = e => {
-    if (e.target === warning) showWarning(false);
-  };
-
-  overlay.append(panel, warning);
+  overlay.append(panel);
   document.body.appendChild(overlay);
 
   // the switches are checkboxes drawn as a track with a knob, so the keyboard works as before
@@ -156,39 +114,18 @@ window.twrAddons.register('options', 'Options', () => {
       .filter(f => f.id !== 'options')
       .map(f => checkRow(f.label, isEnabled(f.id), on => setEnabled(f.id, on)));
 
-  // ---- the airports: the game asks for its list once, so a change takes a reload ----
-  const enabledAirports = () => {
-    const saved = readJson(AIRPORTS_KEY, []);
-    return Array.isArray(saved) ? saved : [];
-  };
-  const setAirport = (id, on) => {
-    const others = enabledAirports().filter(other => other !== id);
-    saveJson(AIRPORTS_KEY, on ? [...others, id] : others);
-    render();
-  };
+  // ---- the airports: each is a userscript of its own, this only shows which ones are there ----
   const airportRows = () => {
-    const info = window.__twrCustomAirports;
-    if (!info?.airports) return [el('div', 'padding:6px 0;opacity:.7', 'No airports available')];
-    const on = enabledAirports();
-    const rows = info.airports.map(a => {
-      const row = checkRow(`${a.icao} \u2013 ${a.name}`, on.includes(a.id), checked =>
-        setAirport(a.id, checked)
-      );
-      if (on.includes(a.id) && info.failed.includes(a.id)) {
-        row.append(el('span', 'color:#ff8a80;font-size:12px', 'files not reachable'));
-      }
+    const airports = window.__twrCustomAirports?.list?.() || [];
+    if (!airports.length) return [el('div', 'padding:6px 0;opacity:.7', 'No airports installed')];
+    return airports.map(a => {
+      const row = el('div', 'display:flex;justify-content:space-between;gap:10px;padding:6px 0');
+      const state = a.problem
+        ? el('span', 'color:#ff8a80;font-size:12px', a.problem)
+        : el('span', 'opacity:.55', 'v' + a.version);
+      row.append(el('span', '', a.icao), state);
       return row;
     });
-    // Apply is always there, dimmed until what is ticked differs from what the page was loaded with
-    const changed = info.airports.some(a => on.includes(a.id) !== info.enabled.includes(a.id));
-    const apply = actionButton('Apply', ACCENT);
-    apply.disabled = !changed;
-    apply.style.opacity = changed ? '1' : '.35';
-    apply.style.cursor = changed ? 'pointer' : 'default';
-    apply.onclick = () => showWarning(true);
-    const bar = el('div', 'display:flex;justify-content:flex-end;padding:10px 0 6px');
-    bar.append(apply);
-    return [...rows, bar];
   };
 
   const TABS = [
@@ -224,7 +161,6 @@ window.twrAddons.register('options', 'Options', () => {
     overlay.style.display = 'flex';
   };
   const hide = () => {
-    showWarning(false);
     overlay.style.display = 'none';
   };
   const toggle = () => (isOpen() ? hide() : open());
@@ -243,9 +179,7 @@ window.twrAddons.register('options', 'Options', () => {
     if (plainKey(e, 'Escape') && isOpen()) {
       e.preventDefault();
       e.stopPropagation();
-      // Esc closes the warning first, then the window
-      if (warning.style.display !== 'none') showWarning(false);
-      else hide();
+      hide();
     } else if (plainKey(e, 'F9')) {
       e.preventDefault();
       e.stopPropagation();

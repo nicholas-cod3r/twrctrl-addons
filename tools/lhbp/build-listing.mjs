@@ -274,8 +274,6 @@ const listing = {
   name: aprt.name,
   lat: 47.436667,
   lon: 19.261111,
-  // the files of the airport that the add-on serves (the game gets 404 for any other)
-  own: ['anav', 'aprt', 'atfc', 'awxr'],
   preview
 };
 writeFileSync(join(DIR, 'listing.json'), JSON.stringify(listing));

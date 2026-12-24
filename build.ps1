@@ -1,8 +1,10 @@
 # Builds the userscript from the separate scripts in src/. The scripts in src/early/ run at once
-# (document-start, before the game starts), those in src/ after the page is loaded.
+# (document-start, before the game starts), those in src/ after the page is loaded. Every airport in
+# airports/ gets a userscript of its own, made from tools/airport-script.js.
 #
 #   .\build.ps1                 dev build  -> dist/bundle.dev.user.js
 #   .\build.ps1 -Version 3      release    -> dist/bundle.user.js   (the release workflow does this)
+#   both also make               airports   -> dist/airport-<id>.user.js (release: and .meta.js)
 #
 # Nothing in dist/ is committed. A release is made by running the Release workflow from the
 # Actions tab on GitHub: it builds the file with the next version, publishes the release and
@@ -98,3 +100,65 @@ $dist = Join-Path $PSScriptRoot 'dist'
 [void](New-Item -ItemType Directory -Force $dist)
 [IO.File]::WriteAllText((Join-Path $dist $file), $out)
 Write-Host "dist/$file $Version"
+
+# ---- the airports ----
+$template = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'tools/airport-script.js')).Trim([char]0xFEFF).Trim()
+
+# the text of a data file, as it is: JSON is valid JavaScript. A broken one stops the build.
+function Read-Data([string]$path) {
+    $text = [IO.File]::ReadAllText($path).Trim([char]0xFEFF).Trim()
+    try { [void]($text | ConvertFrom-Json) } catch { throw "$path is not valid JSON: $_" }
+    $text
+}
+
+foreach ($dir in Get-ChildItem (Join-Path $PSScriptRoot 'airports') -Directory | Sort-Object Name) {
+    $id = $dir.Name
+    $listingPath = Join-Path $dir.FullName 'listing.json'
+    if (-not (Test-Path $listingPath)) { continue }
+    $listing = Read-Data $listingPath
+    $icao = ($listing | ConvertFrom-Json).icao
+
+    # a release of an airport is only new (and downloaded again) if its data or the template changed
+    $airportVersion = $Version
+    if ($release) {
+        $airportVersion = git -C $PSScriptRoot log -1 --format=%cd --date=format:%Y%m%d%H%M%S -- "airports/$id" 'tools/airport-script.js'
+        if (-not $airportVersion) { throw "no commit of airports/$id, its version is not known" }
+    }
+
+    $data = @(Get-ChildItem $dir.FullName -File |
+        Where-Object Extension -in '.anav', '.aprt', '.atfc', '.awxr' |
+        Sort-Object Name |
+        ForEach-Object { "      '$($_.Name)': $(Read-Data $_.FullName)" }) -join ",`n"
+
+    $airportName = if ($release) { "TWRCTRL airport $icao" } else { "TWRCTRL airport $icao (dev)" }
+    $airportFile = "airport-$id"
+    $update = if ($release) { "$airportFile.meta.js" } else { "$airportFile.user.js" }
+    $airportHeader = @"
+// ==UserScript==
+// @name         $airportName
+// @namespace    https://github.com/nicholas-cod3r/twrctrl-addons
+// @homepageURL  https://github.com/nicholas-cod3r/twrctrl-addons
+// @version      $airportVersion
+// @description  $icao for twrctrl.com, needs TWRCTRL addons. Map data (c) OpenStreetMap contributors, ODbL
+// @license      ODbL-1.0
+// @match        https://twrctrl.com/*
+// @match        https://www.twrctrl.com/*
+// @inject-into  page
+// @run-at       document-start
+// @grant        none
+// @updateURL    $site$update
+// @downloadURL  $site$airportFile.user.js
+// ==/UserScript==
+"@
+    # the data goes in last, so that no token is replaced in it
+    $code = $template.Replace('__ID__', $id).Replace('__VERSION__', $airportVersion)
+    $code = $code.Replace('__BUILD__', $(if ($release) { 'release' } else { 'dev' }))
+    $code = $code.Replace('__LISTING__', $listing).Replace('__FILES__', $data)
+    $text = ("$airportHeader`n$code" -replace "`r`n", "`n") + "`n"
+    [IO.File]::WriteAllText((Join-Path $dist "$airportFile.user.js"), $text)
+    if ($release) {
+        $meta = ($airportHeader -replace "`r`n", "`n") + "`n"
+        [IO.File]::WriteAllText((Join-Path $dist "$airportFile.meta.js"), $meta)
+    }
+    Write-Host "dist/$airportFile.user.js $airportVersion"
+}
